@@ -309,7 +309,7 @@ class Browser(Screen):
                     rdaddon.activate(enable)
                     self.cached=None
                     self.settings()
-                    self["detail"].setText(tr('Torrentio RD connected. Setting saved.') if enable else tr('Torrentio RD disconnected. Token remains on the receiver.'))
+                    self["detail"].setText(tr('Torrentio RD connected. Setting saved.') if enable else tr('Real-Debrid disconnected. Other enabled add-ons remain available. Token saved for reconnection.'))
                 except api.Problem as e: self["detail"].setText(str(e))
                 except OSError: self["detail"].setText(tr('Could not save setting.'))
             self.session.openWithCallback(changed,MessageBox,prompt,MessageBox.TYPE_YESNO,default=False)
@@ -321,7 +321,15 @@ class Browser(Screen):
             self.show_page(tr('Local test   /   colour bars, motion and sound every second'),rows,self.localtest)
             return
         if kind=="test":
-            self.run(lambda stop:api.fetch(api.RD,"/user"),lambda u:self["detail"].setText(tr('Real-Debrid • account ')+str(u.get("type","?"))))
+            if not rdaddon.enabled():
+                self["detail"].setText(tr("Real-Debrid is disconnected. Connect it in Settings first."))
+                return
+            def tested(account):
+                if rdaddon.enabled():
+                    self["detail"].setText(tr('Real-Debrid • account ')+str(account.get("type","?")))
+                else:
+                    self["detail"].setText(tr("Real-Debrid is disconnected. Connect it in Settings first."))
+            self.run(lambda stop:rdaddon.test_account(),tested)
         elif kind.startswith("?"):
             self.session.openWithCallback(lambda q:self.browse(kind[1:],q.strip()) if q and q.strip() else None,VirtualKeyBoard,title=tr('Movie title') if kind=="?movie" else tr('Series title'),text="")
         else: self.browse(kind,"")
@@ -468,19 +476,37 @@ class Browser(Screen):
         elif rdaddon.enabled():
             self.provider_sources((mid,None))
         else:
-            self["detail"].setText(tr('Connect Torrentio RD or add a Stremio provider in Settings.'))
+            self["detail"].setText(tr('No active provider for this title. Add a compatible HTTPS add-on in Settings or connect Real-Debrid.'))
+            from Screens.ChoiceBox import ChoiceBox
+            def selected(row):
+                if not row or self.closed_ui: return
+                self.history.append((self.title_text,self.rows,self.action,self["items"].getSelectedIndex()))
+                if row[1]=="addons": self.addon_settings()
+                else: self.settings()
+            self.session.openWithCallback(selected,ChoiceBox,title=tr('No active stream provider'),list=[
+                (tr('Configure Stremio add-ons'),"addons"),(tr('Open connection settings'),"settings")])
 
     def provider_sources(self,pair):
         mid,row=pair
         if row is None:
+            if not rdaddon.enabled():
+                self["detail"].setText(tr("Real-Debrid is disconnected. Connect it in Settings first."))
+                return
             self.load(tr('Torrentio RD   /   select a source'),lambda stop:rdaddon.streams(mid),self.addon_play)
         else:
-            self.load(row["name"],lambda stop:addons.sources(row,mid),self.external_play)
+            current=next((r for r in addons.entries() if r.get("url")==row.get("url") and r.get("enabled")),None)
+            if current is None:
+                self["detail"].setText(tr('Add-on is disabled or removed.'))
+                return
+            self.load(current["name"],lambda stop:addons.sources(current,mid),self.external_play)
 
     def external_play(self,pair):
         self.play(pair,"external")
 
     def addon_play(self,pair):
+        if not rdaddon.enabled():
+            self["detail"].setText(tr("Real-Debrid is disconnected. Connect it in Settings first."))
+            return
         if "[rd download]" in self["items"].getCurrent().lower():
             from Screens.MessageBox import MessageBox
             self.session.openWithCallback(lambda ok:self.play(pair,True) if ok else None,
@@ -529,6 +555,9 @@ class Browser(Screen):
             self.open_video(pair,addon,mid,name,0)
 
     def open_video(self,pair,addon,mid,name,point):
+        if addon is True and not rdaddon.enabled():
+            self["detail"].setText(tr("Real-Debrid is disconnected. Connect it in Settings first."))
+            return
         def start(url):
             if not self.cached or self.cached[:2]!=(pair,url):
                 self.cached=(pair,url,monotonic())

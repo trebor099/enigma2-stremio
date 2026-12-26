@@ -96,3 +96,43 @@ with TemporaryDirectory() as d, patch.object(pref, "PATH", d+"/media.json"), \
     addons.change(manifest,"remove")
     assert addons.entries() == []
 print("Media language defaults, persistence, track selection, manifest settings and HTTPS sources OK")
+
+# Disconnect is a network gate, not a deletion of the stored account token.
+from StremioPL import torrentio
+with TemporaryDirectory() as d, patch.object(torrentio,"ROOT",d+"/rd"), \
+     patch.object(torrentio.api,"KEY",d+"/token"), patch.object(addons,"PATH",d+"/addons"):
+    torrentio.save(torrentio.api.KEY,"testsecret")
+    torrentio.activate(True)
+    with patch.object(torrentio.api,"fetch",return_value={"type":"premium"}) as fetch:
+        assert torrentio.test_account()["type"] == "premium"
+        fetch.assert_called_once_with(torrentio.api.RD,"/user")
+        torrentio.activate(False)
+        fetch.reset_mock()
+        try: torrentio.test_account()
+        except torrentio.Problem as error: assert "disconnected" in str(error)
+        else: raise AssertionError("Disconnected account contacted")
+        assert Path(torrentio.api.KEY).exists()
+        browser=ui.Browser(MagicMock())
+        browser["items"].getSelectedIndex.return_value=0
+        browser.home()
+        browser.choose("settings")
+        browser.run=MagicMock()
+        browser.choose("test")
+        browser.run.assert_not_called()
+        assert "disconnected" in browser["detail"].setText.call_args.args[0]
+        browser.sources("tt123")
+        assert "No active provider" in browser["detail"].setText.call_args.args[0]
+        assert browser.session.openWithCallback.call_args.kwargs["list"][0][1] == "addons"
+        browser.provider_sources(("tt123",None))
+        browser.run.assert_not_called()
+        browser.addon_play(("tt123","https://example.org/rd"))
+        browser.run.assert_not_called()
+        fetch.assert_not_called()
+    addons.add({"url":"https://example.org/manifest.json","name":"example.org","enabled":True,"types":["movie"]})
+    browser.sources("tt123")
+    assert len(browser.rows) == 1 and browser.rows[0][1][1]["name"]=="example.org"
+    addons.change("https://example.org/manifest.json","toggle")
+    browser.provider_sources(browser.rows[0][1])
+    assert "disabled" in browser["detail"].setText.call_args.args[0]
+    browser.run.assert_not_called()
+print("RD disconnect blocks account test, RD playback and stale provider; independent add-ons remain available")

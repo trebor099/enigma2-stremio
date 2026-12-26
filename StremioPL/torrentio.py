@@ -36,6 +36,14 @@ def activate(on):
         save(ROOT+".enabled","yes")
     elif enabled(): os.unlink(ROOT+".enabled")
 
+def test_account():
+    """A retained key is not an active connection; do not contact RD when disabled."""
+    if not enabled():
+        raise Problem(tr("Real-Debrid is disconnected. Connect it in Settings first."))
+    token()
+    return api.fetch(api.RD, "/user")
+
+
 def token():
     try:
         with open(api.KEY,encoding="ascii") as f:

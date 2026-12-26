@@ -274,3 +274,13 @@ PL.update({
     "Slovenian": "Słoweński", "Lithuanian": "Litewski", "Latvian": "Łotewski", "Estonian": "Estoński",
     "Indonesian": "Indonezyjski", "Thai": "Tajski", "Vietnamese": "Wietnamski",
 })
+
+PL.update({
+    "Real-Debrid is disconnected. Connect it in Settings first.": "Real-Debrid jest odłączony. Najpierw połącz w ustawieniach.",
+    "Real-Debrid disconnected. Other enabled add-ons remain available. Token saved for reconnection.": "Real-Debrid odłączony. Inne aktywne dodatki pozostają dostępne. Token zachowany.",
+    "No active provider for this title. Add a compatible HTTPS add-on in Settings or connect Real-Debrid.": "Brak aktywnego dostawcy dla tytułu. Dodaj zgodny dodatek HTTPS w ustawieniach lub połącz Real-Debrid.",
+    "No active stream provider": "Brak aktywnego dostawcy źródeł",
+    "Configure Stremio add-ons": "Skonfiguruj dodatki Stremio",
+    "Open connection settings": "Otwórz ustawienia połączenia",
+    "Add-on is disabled or removed.": "Dodatek wyłączony lub usunięty.",
+})

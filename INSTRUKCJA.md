@@ -1,8 +1,8 @@
-# Stremio PL 0.5.0 • instalacja i obsługa
+# Stremio PL 0.5.1 • instalacja i obsługa
 
 [English](INSTALL.md) | **Polski**
 
-[Strona projektu](README.pl.md) · [Wydanie v0.5.0](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.5.0)
+[Strona projektu](README.pl.md) · [Wydanie v0.5.1](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.5.1)
 
 ## 1. Przygotowanie dekodera
 
@@ -10,7 +10,7 @@ Potrzebujesz OpenPLi 10 z Pythonem 3, dostępu SSH i adresu IP dekodera. Adres s
 
 ### Wymagane pakiety
 
-Pakiet IPK w wersji 0.5.0 deklaruje poniższe dokładne nazwy zależności w polu Depends.
+Pakiet IPK w wersji 0.5.1 deklaruje poniższe dokładne nazwy zależności w polu Depends.
 
 | Pakiet (opkg) | Zastosowanie |
 |---|---|
@@ -57,7 +57,7 @@ Wklej poniższy blok w sesji SSH dekodera. Polecenia pobiorą pakiet i sumę kon
 
 ```sh
 (
-  version=0.5.0
+  version=0.5.1
   base="https://github.com/trebor099/enigma2-stremio/releases/download/v$version"
   package="StremioPL_${version}_all.ipk"
   dir=$(mktemp -d /tmp/stremiopl.XXXXXX) || exit 1
@@ -128,12 +128,12 @@ Wybierz **Ustawienia → Sprawdź połączenie z Real-Debrid**. Nie wysyłaj nik
 
 ### Torrentio RD
 
-Po wybraniu **Ustawienia → Połącz Torrentio RD** i potwierdzeniu zgody klucz RD jest wysyłany w adresie żądania HTTPS do zewnętrznego serwisu `torrentio.strem.fun`. Adres może trafić do logów usługi. Włącz tę opcję tylko wtedy, gdy ufasz dostawcy. Opcja **Odłącz Torrentio RD** wyłącza dostęp do źródeł i zachowuje token na dekoderze.
+Po wybraniu **Ustawienia → Połącz Torrentio RD** i potwierdzeniu zgody klucz RD jest wysyłany w adresie żądania HTTPS do zewnętrznego serwisu `torrentio.strem.fun`. Adres może trafić do logów usługi. Włącz tę opcję tylko wtedy, gdy ufasz dostawcy. Opcja **Odłącz Torrentio RD** wyłącza wbudowany dostęp do RD oraz test połączenia, zachowując token na dekoderze do ponownego połączenia. Inne włączone dodatki działają niezależnie. Bez zgodnego aktywnego dostawcy pojawi się możliwość otwarcia ustawień dodatków lub połączenia. Źródła wyłącznie torrentowe nie są odtwarzane bezpośrednio.
 
 - **[RD+]** oznacza źródło wskazane przez dodatek jako gotowe. Dostępność może się zmienić.
 - **[RD download]** wymaga potwierdzenia zlecenia pobrania. Po przygotowaniu pliku odśwież listę źródeł.
 
-## Język napisów, audio i dodatkowe API (0.5.0)
+## Język napisów, audio i dodatkowe API (0.5.1)
 
 W **Ustawienia → Język napisów / Preferowane audio** wybierz Automatycznie (język dekodera), konkretny język lub Wszystkie języki / Bez preferencji. Język menu wtyczki pozostaje niezależny. OpenSubtitles wyszukuje napisy do filmów według preferencji. Wbudowane napisy i audio są wybierane po udostępnieniu ścieżek przez odtwarzacz; ręczny wybór pozostaje dostępny. Gdy brak pasującej ścieżki, pozostaje standardowe zachowanie odtwarzacza. Ustawienia są zapisywane lokalnie w /etc/enigma2/stremiopl.media.json (uprawnienia 600).
 
