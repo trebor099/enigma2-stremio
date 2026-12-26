@@ -1,3 +1,4 @@
+from .i18n import tr
 from enigma import eTimer, getDesktop
 from time import monotonic
 from Components.Label import Label
@@ -25,7 +26,7 @@ class FilmPlayer(MoviePlayer):
         self.bookmark=resume.Bookmark(mid,resume_at)
         self.started_at=monotonic()
         self.mode_pl=mode
-        self.last_stats="brak danych"
+        self.last_stats=tr("brak danych")
         self.ending=False
         self.manual=False
         self.dead=False
@@ -64,19 +65,19 @@ class FilmPlayer(MoviePlayer):
             seek=service.seek()
             pos=seek and seek.getPlayPosition()
             stamp=str(pos[1]//90000)+" s" if pos and not pos[0] else "?"
-            self.last_stats="%sx%s • audio %s • czas %s"%(w,h,tracks.getNumberOfTracks() if tracks else 0,stamp)
+            self.last_stats=tr("%sx%s • audio %s • czas %s")%(w,h,tracks.getNumberOfTracks() if tracks else 0,stamp)
         except Exception: pass
 
     def diagnostics(self):
         self.sample()
-        self.msg("Tryb %s • %s"%(self.mode_pl,self.last_stats))
+        self.msg(tr("Tryb %s • %s")%(self.mode_pl,self.last_stats))
 
     def finish_stream(self,reason):
         if self.dead or self.ending: return
         self.ending=True
         self.bookmark.observe(self.session,closing=True)
         self.bookmark.commit(reason)
-        if self.bookmark.last_error: reason="Błąd zapisu pozycji"
+        if self.bookmark.last_error: reason=tr("Błąd zapisu pozycji")
         self.close("%s • %s po %d s • %s"%(self.mode_pl,reason,monotonic()-self.started_at,self.last_stats))
 
     def doEofInternal(self,playing):
@@ -114,17 +115,17 @@ class FilmPlayer(MoviePlayer):
         self.ticket+=1
         choices=[]
         if ":" not in self.mid:
-            choices.append(("Pobierz polskie napisy • OpenSubtitles","online"))
-        choices.extend([("Wczytaj plik SRT / VTT","local"),("Wyłącz napisy","off")])
+            choices.append((tr("Pobierz polskie napisy • OpenSubtitles"),"online"))
+        choices.extend([(tr("Wczytaj plik SRT / VTT"),"local"),(tr("Wyłącz napisy"),"off")])
         if self.cues:
-            choices.extend([("Pokaż wcześniej o 0,5 s","earlier"),("Pokaż później o 0,5 s","later"),("Wyzeruj przesunięcie","zero")])
+            choices.extend([(tr("Pokaż wcześniej o 0,5 s"),"earlier"),(tr("Pokaż później o 0,5 s"),"later"),(tr("Wyzeruj przesunięcie"),"zero")])
         try:
             st=self.getCurrentServiceSubtitle()
             for i,t in enumerate((st and st.getSubtitleList()) or []):
                 lang=str(t[4]) if len(t)>4 else "?"
-                choices.append(("Wbudowane  %d  •  %s"%(i+1,lang),t))
+                choices.append((tr("Wbudowane  %d  •  %s")%(i+1,lang),t))
         except Exception: pass
-        title="Napisy"+("   /   %+.1f s"%(self.delay/1000) if self.cues else "")
+        title=tr("Napisy")+("   /   %+.1f s"%(self.delay/1000) if self.cues else "")
         self.session.openWithCallback(self.choose_sub,ChoiceBox,title=title,list=choices)
 
     def choose_sub(self,row):
@@ -134,7 +135,7 @@ class FilmPlayer(MoviePlayer):
         elif val=="local": self.async_sub(subs.local,self.choices)
         elif val in ("earlier","later","zero"):
             self.delay=0 if val=="zero" else self.delay+(500 if val=="later" else -500)
-            self.msg("Przesunięcie napisów  %+.1f s"%(self.delay/1000))
+            self.msg(tr("Przesunięcie napisów  %+.1f s")%(self.delay/1000))
         else:
             self.manual=True
             self.clear_layer()
@@ -150,16 +151,16 @@ class FilmPlayer(MoviePlayer):
             done(result)
         def fail(f):
             if not self.dead and ticket==self.ticket and self.execing:
-                self.msg(str(f.value) if isinstance(f.value,subs.Issue) else "Nie udało się odczytać napisów.")
+                self.msg(str(f.value) if isinstance(f.value,subs.Issue) else tr("Nie udało się odczytać napisów."))
         deferToThread(work).addCallback(ok).addErrback(fail)
 
     def choices(self,rows):
         if not rows:
-            self.msg("Brak napisów. Pliki SRT można umieścić w /tmp lub /media/hdd/napisy.")
+            self.msg(tr("Brak napisów. Pliki SRT można umieścić w /tmp lub /media/hdd/napisy."))
             return
         def chosen(row):
             if row: self.async_sub(lambda:subs.load(row[1]),self.begin)
-        self.session.openWithCallback(chosen,ChoiceBox,title="Wybierz wersję napisów",list=rows)
+        self.session.openWithCallback(chosen,ChoiceBox,title=tr("Wybierz wersję napisów"),list=rows)
 
     def begin(self,cues):
         if self.layer is None: self.layer=self.session.instantiateDialog(Caption)
@@ -192,3 +193,4 @@ class FilmPlayer(MoviePlayer):
                     self.layer.show()
                 else: self.layer.hide()
         except Exception: pass
+

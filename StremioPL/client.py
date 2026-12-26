@@ -1,3 +1,4 @@
+from .i18n import tr
 import os, re, json, ssl
 import urllib.request as http
 from urllib.error import HTTPError
@@ -85,7 +86,7 @@ def _request(base, path, form=None):
         if e.code==202 and path.startswith("/torrents/selectFiles/"): return {}
         if base==RD:
             step=next((v for k,v in (
-                ("/user","Konto"),("/torrents/addMagnet","Dodawanie źródła"),
+                ("/user","Konto"),("/torrents/addMagnet",tr("Dodawanie źródła")),
                 ("/torrents/info/","Stan pliku"),("/torrents/selectFiles/","Wybór pliku"),
                 ("/unrestrict/link","Link do odtwarzania")) if path.startswith(k)),"Real-Debrid")
             try:
@@ -97,11 +98,11 @@ def _request(base, path, form=None):
             if e.code==429 or code==34:
                 seconds=pause_rd((e.headers or {}).get("Retry-After"))
                 raise Problem("%s • HTTP %d • RD %s • Limit zapytań. Spróbuj za %d s."%(step,e.code,code if code is not None else "?",seconds))
-            reasons={8:"Nieprawidłowy token",9:"Brak uprawnień",14:"Konto zablokowane",
-                22:"Niedozwolony adres IP",23:"Wyczerpany transfer",24:"Plik niedostępny",
-                25:"Usługa niedostępna",28:"Plik niedozwolony",34:"Za dużo zapytań",
-                35:"RD zablokował plik ze względu na prawa autorskie",36:"Osiągnięto limit użycia"}
-            reason=reasons.get(code,"Ograniczenie prawne" if e.code==451 else "Błąd usługi")
+            reasons={8:tr("Nieprawidłowy token"),9:tr("Brak uprawnień"),14:"Konto zablokowane",
+                22:"Niedozwolony adres IP",23:"Wyczerpany transfer",24:tr("Plik niedostępny"),
+                25:tr("Usługa niedostępna"),28:"Plik niedozwolony",34:tr("Za dużo zapytań"),
+                35:tr("RD zablokował plik ze względu na prawa autorskie"),36:"Osiągnięto limit użycia"}
+            reason=reasons.get(code,"Ograniczenie prawne" if e.code==451 else tr("Błąd usługi"))
             raise Problem("%s • HTTP %d • RD %s • %s"%(step,e.code,code if code is not None else "?",reason))
         raise Problem("%s • HTTP %d"%(urlsplit(base).hostname,e.code))
     except (OSError,ValueError):
@@ -231,3 +232,4 @@ def probe(url):
             return "HTTP %d • %s • %d B"%(r.status,fmt,len(part))
     except HTTPError as e: return "HTTP %d"%e.code
     except Exception as e: return "Połączenie: "+type(e).__name__
+

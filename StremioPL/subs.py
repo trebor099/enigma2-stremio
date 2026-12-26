@@ -1,4 +1,5 @@
 """Film subtitles. No account data, no sharing headers with other APIs."""
+from .i18n import tr
 import json, os, re, ssl, gzip, io
 import urllib.request as http
 from urllib.parse import urlsplit
@@ -21,11 +22,11 @@ class SafeRedirect(http.HTTPRedirectHandler):
 LIMIT=2097152
 def read_limit(f):
     b=f.read(LIMIT+1)
-    if len(b)>LIMIT: raise Issue("Plik przekracza 2 MB.")
+    if len(b)>LIMIT: raise Issue(tr("Plik przekracza 2 MB."))
     return b
 
 def get(url):
-    if not allowed(url): raise Issue("Nieobsługiwany adres napisów.")
+    if not allowed(url): raise Issue(tr("Nieobsługiwany adres napisów."))
     req=http.Request(url,headers={"User-Agent":"StremioPL/0.3.0 (OpenPLi Enigma2)"})
     op=http.build_opener(SafeRedirect(),http.HTTPSHandler(context=ssl.create_default_context()))
     try:
@@ -33,11 +34,11 @@ def get(url):
         if b[:2]==b"\x1f\x8b":
             with gzip.GzipFile(fileobj=io.BytesIO(b)) as z: b=read_limit(z)
         return b
-    except HTTPError as e: raise Issue("Napisy • HTTP %d. Spróbuj innej wersji lub pliku SRT."%e.code)
-    except (OSError,EOFError): raise Issue("Nie udało się pobrać napisów.")
+    except HTTPError as e: raise Issue(tr("Napisy • HTTP %d. Spróbuj innej wersji lub pliku SRT.")%e.code)
+    except (OSError,EOFError): raise Issue(tr("Nie udało się pobrać napisów."))
 
 def online(mid):
-    if not re.fullmatch(r"tt[0-9]+",mid): raise Issue("Wyszukiwanie online jest dostępne dla filmów.")
+    if not re.fullmatch(r"tt[0-9]+",mid): raise Issue(tr("Wyszukiwanie online jest dostępne dla filmów."))
     data=json.loads(get("https://opensubtitles-v3.strem.io/subtitles/movie/"+mid+".json"))
     rows=[]
     for s in data.get("subtitles",[]):
@@ -62,7 +63,7 @@ def local():
 def load(src):
     if src.startswith("https://"): b=get(src)
     else:
-        if src not in dict((p,True) for n,p in local()): raise Issue("Brak pliku.")
+        if src not in dict((p,True) for n,p in local()): raise Issue(tr("Brak pliku."))
         with open(src,"rb") as f: b=read_limit(f)
     return parse(b)
 
@@ -83,5 +84,6 @@ def parse(b):
         start,end=ms(match.groups()[:4]),ms(match.groups()[4:])
         lines=re.sub(r"<[^>]{1,120}>|\{\\[^}]{1,120}\}","",block[match.end():]).strip()
         if lines and end>start: cues.append((start,end,lines[:400]))
-    if not cues: raise Issue("Nie rozpoznano SRT/VTT. Wybierz inną wersję napisów.")
+    if not cues: raise Issue(tr("Nie rozpoznano SRT/VTT. Wybierz inną wersję napisów."))
     return sorted(cues)
+

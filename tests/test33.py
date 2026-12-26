@@ -1,8 +1,8 @@
 from test31 import *
 b=ui.Browser(MagicMock())
 b.home()
-b['items'].getSelectedIndex.return_value=4
-b.pick()
+b.choose('settings')
+b.choose('localtest')
 assert len(b.rows)==6
 for name,item in b.rows:
  b.localtest(item)
@@ -12,3 +12,4 @@ for name,item in b.rows:
 b.back()
 assert b.action==b.choose
 print("6 tests OK")
+

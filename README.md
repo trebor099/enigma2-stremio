@@ -1,23 +1,29 @@
-# Stremio PL dla Enigma2
+# Stremio PL for Enigma2
 
-**0.4.3 · OpenPLi 10**
+Stremio PL is an independent Enigma2 plugin for browsing movies and series and playing supported Real-Debrid streams through Torrentio. It is not affiliated with Stremio, Torrentio, or Real-Debrid.
 
-[Instalator IPK i suma SHA-256](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.4.3) · [Instrukcja instalacji i obsługi](INSTRUKCJA.md) · [Zgłoszenia](https://github.com/trebor099/enigma2-stremio/issues)
+**Status:** experimental. OpenPLi 10 on the Octagon SF8008 has been used during development. OpenATV compatibility is unverified on hardware. Features may depend on the receiver, image, installed players and media codecs.
 
-Wtyczka uruchamia się z menu Enigma2. Pozwala wyszukiwać filmy i seriale, przeglądać plakaty, wybierać źródła, ścieżki audio i napisy oraz wznawiać oglądanie. Działa bez Kodi i domowego serwera. To niezależny projekt z polskim interfejsem. Nie synchronizuje konta ani historii z aplikacją Stremio.
+## Features
 
-## Pierwszy test
+- Browse and search movie and series catalogues and view available posters.
+- Connect or disconnect Torrentio RD in Settings and test a Real-Debrid account.
+- Switch the interface between Polish and English under Settings → Language / Język.
+- Test local MKV and MP4 playback, select a player mode and resume playback.
+- Select audio and subtitle tracks. Online subtitle search currently targets Polish subtitles.
 
-Po instalacji wybierz **Menu → Wtyczki → Stremio PL → Test lokalny MKV i MP4**. Zacznij od trybu 4097. Dwie 12-sekundowe próbki zawierają ten sam obraz H.264 i dźwięk AAC. Test działa bez konta i internetu.
+## Installation
 
-| Dekoder | Środowisko | Stan |
-|---|---|---|
-| Octagon SF8008 | OpenPLi 10, Python 3.12.15, ARMv7 | Podczas rozwoju potwierdzono działanie katalogów i odtwarzanie z dźwiękiem w trybie 5001. Pełne testy 0.4.3 w toku. |
-| Zgemma H9SE | OpenPLi 10, Python 3.12.15, ARMv7 | Sprawdzono środowisko. Odtwarzanie wymaga testu. |
-| Inne modele | Enigma2 z Pythonem 3 | Brak potwierdzenia. Oznaczenie pakietu `all` nie gwarantuje obsługi kodeków ani zgodności interfejsu. |
+Download the IPK from the project's releases or build it with Python 3 using `python3 build.py`. Transfer the package to `/tmp` on your receiver and run:
 
-## Zasady testów
+```sh
+opkg install /tmp/StremioPL_0.4.5_all.ipk
+```
 
-Używaj materiałów, do których masz uprawnienia. Projekt nie dostarcza filmów komercyjnych, kont ani kluczy. Funkcje sieciowe zależą od dostępności zewnętrznych usług. Przed włączeniem Torrentio RD przeczytaj [informacje o przekazywaniu klucza](INSTRUKCJA.md#torrentio-rd).
+Restart the Enigma2 graphical interface and open Stremio PL from the plugin menu. See [INSTALL.md](INSTALL.md) for setup, player testing and privacy notes. The older Polish guide is available as [INSTRUKCJA.md](INSTRUKCJA.md) and may describe an earlier interface.
 
-W zgłoszeniach podaj model, wersję OpenPLi, wersję wtyczki, tryb odtwarzania i kroki odtworzenia błędu. Usuń tokeny, prywatne adresy URL i dane konta. Nie dodawaj kopii katalogu konfiguracyjnego dekodera.
+## Development
+
+Run `sh test.sh` and `PYTHONPATH="$PWD" python3 -B tests/test44.py`. Tests use simulated Enigma2 components and do not replace receiver testing.
+
+Use the plugin only with media you are authorized to access. Availability depends on external providers.
