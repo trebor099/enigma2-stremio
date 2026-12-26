@@ -316,12 +316,30 @@ class Browser(Screen):
             self.session.openWithCallback(lambda q:self.browse(kind[1:],q.strip()) if q and q.strip() else None,VirtualKeyBoard,title=tr('Movie title') if kind=="?movie" else tr('Series title'),text="")
         else: self.browse(kind,"")
 
+    def ask_restart(self, version):
+        from Screens.MessageBox import MessageBox
+
+        def confirmed(answer):
+            if not answer or self.closed_ui:
+                return
+            try:
+                from Screens.Standby import TryQuitMainloop
+            except ImportError:
+                self.session.open(MessageBox, tr("Restart Enigma2 from the power menu."),
+                                  MessageBox.TYPE_INFO)
+                return
+            # Enigma2 handles recording and timeshift warnings in this dialog.
+            self.session.open(TryQuitMainloop, 3, default_yes=False)
+
+        self.session.openWithCallback(confirmed, MessageBox,
+                                      tr("Version %s installed. Restart Enigma2 now?") % version,
+                                      MessageBox.TYPE_YESNO, default=False)
+
     def check_update(self):
         from Screens.MessageBox import MessageBox
 
         if updater.pending_restart:
-            self.session.open(MessageBox, tr("Version %s installed. Restart Enigma2 after recordings finish.") % updater.pending_restart,
-                              MessageBox.TYPE_INFO)
+            self.ask_restart(updater.pending_restart)
             return
 
         def found(release):
@@ -341,8 +359,7 @@ class Browser(Screen):
 
                 def installed(result):
                     self.refresh_version()
-                    self.session.open(MessageBox, tr("Version %s installed. Restart Enigma2 after recordings finish.") % tag[1:],
-                                      MessageBox.TYPE_INFO)
+                    self.ask_restart(tag[1:])
 
                 self.run(lambda stop: updater.install(tag, stop.progress), installed)
                 if self.job:

@@ -224,3 +224,8 @@ PL.update({
     "Restart required": "Wymagany restart",
     "Version %s installed. Restart Enigma2 after recordings finish.": "Zainstalowano wersję %s. Po zakończeniu nagrań zrestartuj Enigmę2.",
 })
+
+PL.update({
+    "Version %s installed. Restart Enigma2 now?": "Zainstalowano wersję %s. Czy zrestartować teraz Enigmę2?",
+    "Restart Enigma2 from the power menu.": "Zrestartuj Enigmę2 z menu zasilania.",
+})

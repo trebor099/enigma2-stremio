@@ -80,3 +80,23 @@ with TemporaryDirectory() as directory, patch.object(i18n, "PATH", directory+"/l
         screen.refresh_version()
         assert screen["version"].setText.call_args.args[0] == "v"+VERSION
 print("Version header, localized update label and pending restart display OK")
+
+# Native restart must occur only after explicit confirmation.
+with patch.dict(sys.modules, {"Screens.MessageBox": MagicMock(), "Screens.Standby": MagicMock()}):
+    for code, expected in [("en", "Restart Enigma2 now?"), ("pl", "Czy zrestartować teraz Enigmę2?")]:
+        with TemporaryDirectory() as directory, patch.object(i18n, "PATH", directory+"/language"):
+            i18n.set_language(code)
+            screen = ui.Browser(MagicMock())
+            screen.ask_restart("0.4.11")
+            args, kwargs = screen.session.openWithCallback.call_args
+            assert expected in args[2]
+            assert kwargs["default"] is False
+            args[0](False)
+            screen.session.open.assert_not_called()
+            args[0](True)
+            screen.session.open.assert_called_once_with(sys.modules["Screens.Standby"].TryQuitMainloop, 3, default_yes=False)
+            screen.session.reset_mock()
+            with patch.object(updater, "pending_restart", "0.4.11"):
+                screen.check_update()
+                assert expected in screen.session.openWithCallback.call_args.args[2]
+print("Native restart prompt in both languages; decline and confirm paths OK")
