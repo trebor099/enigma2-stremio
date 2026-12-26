@@ -33,8 +33,8 @@ class Browser(Screen):
         self["poster"]=Pixmap()
         self["note"]=Label("")
         self["redKey"]=Label("")
-        self["find"]=Label(tr("Zielony   Szukaj"))
-        self["yellowKey"]=Label(tr("Audio w filmie"))
+        self["find"]=Label(tr('Green   Search'))
+        self["yellowKey"]=Label(tr('Audio during playback'))
         self["blueKey"]=Label("")
         self.closed_ui=False
         self.wanted=self.active_id=self.image_path=None
@@ -63,22 +63,22 @@ class Browser(Screen):
         self.onLayoutFinish.append(self.home)
 
     def home(self):
-        mode=tr("Torrentio RD aktywne") if rdaddon.enabled() else tr("Torrentio RD nieaktywne")
+        mode=tr('Torrentio RD connected') if rdaddon.enabled() else tr('Torrentio RD disconnected')
         self.show_page("Stremio PL   /   "+mode,[
-            (tr("Filmy"),"movie"),(tr("Seriale"),"series"),(tr("Szukaj filmu…"),"?movie"),
-            (tr("Szukaj serialu…"),"?series"),(tr("Ustawienia"),"settings")],self.choose)
+            (tr('Movies'),"movie"),(tr('Series'),"series"),(tr('Search movies…'),"?movie"),
+            (tr('Search series…'),"?series"),(tr('Settings'),"settings")],self.choose)
 
     def settings(self):
-        switch=tr("Odłącz Torrentio RD") if rdaddon.enabled() else tr("Połącz Torrentio RD")
-        self.show_page(tr("Ustawienia"),[(switch,"switch"),
-            (tr("Sprawdź połączenie z Real-Debrid"),"test"),
-            (tr("Test lokalny MKV i MP4"),"localtest"),
-            ("Language / Język: "+language().upper(),"language")],self.choose)
+        switch=tr('Disconnect Torrentio RD') if rdaddon.enabled() else tr('Connect Torrentio RD')
+        self.show_page(tr('Settings'),[(switch,"switch"),
+            (tr('Test Real-Debrid connection'),"test"),
+            (tr('Local MKV and MP4 player test'),"localtest"),
+            (tr('Language: ')+language().upper(),"language")],self.choose)
 
     def search(self):
         if self.job or not self.rows: return
         if self.action==self.choose:
-            kind="series" if self["items"].getCurrent() in (tr("Szukaj serialu…"),tr("Seriale")) else "movie"
+            kind="series" if self["items"].getCurrent() in (tr('Search series…'),tr('Series')) else "movie"
         elif self.action==self.open_title:
             kind=self.rows[0][1][0]
         else:
@@ -96,7 +96,7 @@ class Browser(Screen):
         self.delay.stop()
         self.wanted=mid
         self["poster"].hide()
-        self["note"].setText(tr("Pobieranie plakatu…") if mid else note)
+        self["note"].setText(tr('Loading poster…') if mid else note)
         if mid: self.delay.start(280,True)
 
     def request_cover(self):
@@ -143,7 +143,7 @@ class Browser(Screen):
                 self["note"].setText("")
                 return
             except Exception: pass
-        self["note"].setText(tr("Brak plakatu"))
+        self["note"].setText(tr('No poster'))
 
     def end_covers(self):
         self.closed_ui=True
@@ -162,10 +162,10 @@ class Browser(Screen):
     def footer(self):
         test=self.action==self.localtest
         link=self.action in (self.play,self.addon_play)
-        self["redKey"].setText(tr("Test linku po próbie") if link else tr("Diagnostyka w filmie"))
-        self["blueKey"].setText(tr("Tryb z listy") if test else tr("Odtwarzacz  ")+str(self.mode))
-        self["help"].setText(tr("OK  odtwórz 12 s     EXIT  wróć     Tryb zależy od wybranej próbki") if test else
-                             tr("OK  wybierz      EXIT  wróć      SUBTITLE  napisy w filmie"))
+        self["redKey"].setText(tr('Test link after playback') if link else tr('Playback diagnostics'))
+        self["blueKey"].setText(tr('Mode from list') if test else tr('Player  ')+str(self.mode))
+        self["help"].setText(tr('OK  play 12 s     EXIT  back     Mode depends on sample') if test else
+                             tr('OK  select      EXIT  back      SUBTITLE  subtitles'))
 
     def toggle(self):
         if not self.job:
@@ -181,14 +181,14 @@ class Browser(Screen):
             note="Stremio PL"
             text=row[0]
             if self.action==self.addon_play:
-                note=tr("RD download\nOK zleci pobranie") if "[rd download]" in text.lower() else tr("RD+\nOK odtwórz")
+                note=tr('RD download\nOK starts download') if "[rd download]" in text.lower() else tr('RD+\nOK to play')
             elif mid:
                 parts=[str(x) for x in (meta.get("runtime"),"IMDb "+str(meta["imdbRating"]) if meta.get("imdbRating") else None) if x]
                 text+="   "+"  •  ".join(parts)
                 if meta.get("description"): text+="\n"+str(meta["description"])[:130]
-            elif row[0].startswith(tr("Szukaj")):
-                note=tr("OK   Otwórz klawiaturę")
-                text=tr("Wpisz tytuł i zatwierdź go na klawiaturze ekranowej.")
+            elif row[0].startswith(tr('Search')):
+                note=tr('OK   Open keyboard')
+                text=tr('Enter a title using the on-screen keyboard.')
             self.cover(mid,note)
             self["detail"].setText(text[:185])
 
@@ -206,6 +206,10 @@ class Browser(Screen):
             self.abort()
             self.footer()
             self.detail()
+        elif len(self.history)==1 and self.action==self.choose:
+            self.history.clear()
+            self.home()
+            self["items"].moveToIndex(len(self.rows)-1)
         elif self.history: self.show_page(*self.history.pop())
         else: self.close()
 
@@ -216,8 +220,8 @@ class Browser(Screen):
             if self.job is job and not job.is_set():
                 self["detail"].setText(text)
         job.progress=lambda text:reactor.callFromThread(update,text)
-        self["detail"].setText(tr("Łączenie…"))
-        self["help"].setText(tr("EXIT  przerwij oczekiwanie"))
+        self["detail"].setText(tr('Connecting…'))
+        self["help"].setText(tr('EXIT  cancel'))
         def success(result):
             if self.job is job:
                 self.job=None
@@ -227,13 +231,13 @@ class Browser(Screen):
             if self.job is job or self.job is None and not job.is_set():
                 self.job=None
                 self.footer()
-                self["detail"].setText(str(f.value) if isinstance(f.value,api.Problem) else tr("Błąd • ")+type(f.value).__name__)
+                self["detail"].setText(str(f.value) if isinstance(f.value,api.Problem) else tr('Error • ')+type(f.value).__name__)
         deferToThread(fn,job).addCallback(success).addErrback(error)
 
     def load(self,title,fn,action):
         def done(rows):
             if not rows:
-                self["detail"].setText(tr("Brak wyników. Spróbuj innego tytułu lub źródła."))
+                self["detail"].setText(tr('No results. Try another title or source.'))
                 return
             self.history.append((self.title_text,self.rows,self.action,self["items"].getSelectedIndex()))
             self.show_page(title,rows,action,1 if action==self.open_title else 0)
@@ -244,13 +248,13 @@ class Browser(Screen):
         label="%s • %d"%(ext.upper(),mode)
         path=os.path.join(os.path.dirname(os.path.abspath(__file__)),"test."+ext)
         if not os.path.isfile(path):
-            self["detail"].setText(tr("Brak lokalnego pliku testowego."))
+            self["detail"].setText(tr('Local test file missing.'))
             return
         from .player import FilmPlayer
         ref=eServiceReference(mode,0,path)
         ref.setName("Test "+label)
         def done(report=""):
-            self["detail"].setText(label+"  /  "+(report or tr("Zakończono")))
+            self["detail"].setText(label+"  /  "+(report or tr('Finished')))
         self.session.openWithCallback(done,FilmPlayer,ref,"local:test",mode)
 
     def choose(self,kind):
@@ -261,79 +265,79 @@ class Browser(Screen):
         if kind=="language":
             try:
                 set_language("en" if language() == "pl" else "pl")
-                self["find"].setText(tr("Zielony   Szukaj"))
-                self["yellowKey"].setText(tr("Audio w filmie"))
-                self.history=[]
+                self["find"].setText(tr('Green   Search'))
+                self["yellowKey"].setText(tr('Audio during playback'))
                 self.settings()
+                self["items"].moveToIndex(len(self.rows)-1)
             except OSError:
-                self["detail"].setText(tr("Nie udało się zapisać ustawienia."))
+                self["detail"].setText(tr('Could not save setting.'))
             return
         if kind=="switch":
             from Screens.MessageBox import MessageBox
             enable=not rdaddon.enabled()
-            prompt=(tr("Włączyć Torrentio RD? Klucz Real-Debrid z dekodera będzie przesyłany przez HTTPS do torrentio.strem.fun w adresie zapytania. Włącz tylko, jeśli ufasz temu dodatkowi.") if enable else tr("Wyłączyć Torrentio RD i wrócić do trybu klasycznego?"))
+            prompt=(tr('Enable Torrentio RD? Your Real-Debrid key will be sent over HTTPS to torrentio.strem.fun in the request URL. Enable only if you trust this add-on.') if enable else tr('Disconnect Torrentio RD?'))
             def changed(answer):
                 if not answer: return
                 try:
                     rdaddon.activate(enable)
                     self.cached=None
                     self.settings()
-                    self["detail"].setText(tr("Torrentio RD połączone. Wybór zapisano.") if enable else tr("Torrentio RD odłączone. Token pozostał na dekoderze."))
+                    self["detail"].setText(tr('Torrentio RD connected. Setting saved.') if enable else tr('Torrentio RD disconnected. Token remains on the receiver.'))
                 except api.Problem as e: self["detail"].setText(str(e))
-                except OSError: self["detail"].setText(tr("Nie udało się zapisać ustawienia."))
+                except OSError: self["detail"].setText(tr('Could not save setting.'))
             self.session.openWithCallback(changed,MessageBox,prompt,MessageBox.TYPE_YESNO,default=False)
             return
         if kind=="localtest":
             self.history.append((self.title_text,self.rows,self.action,self["items"].getSelectedIndex()))
             rows=[("%s    /    %d    •    H.264 + AAC"%(ext.upper(),mode),(mode,ext))
                   for mode in (4097,5001,5002) for ext in ("mkv","mp4")]
-            self.show_page(tr("Test lokalny   /   kolorowe pasy, ruch i sygnał co sekundę"),rows,self.localtest)
+            self.show_page(tr('Local test   /   colour bars, motion and sound every second'),rows,self.localtest)
             return
         if kind=="test":
-            self.run(lambda stop:api.fetch(api.RD,"/user"),lambda u:self["detail"].setText(tr("Real-Debrid • konto ")+str(u.get("type","?"))))
+            self.run(lambda stop:api.fetch(api.RD,"/user"),lambda u:self["detail"].setText(tr('Real-Debrid • account ')+str(u.get("type","?"))))
         elif kind.startswith("?"):
-            self.session.openWithCallback(lambda q:self.browse(kind[1:],q.strip()) if q and q.strip() else None,VirtualKeyBoard,title=tr("Tytuł filmu") if kind=="?movie" else tr("Tytuł serialu"),text="")
+            self.session.openWithCallback(lambda q:self.browse(kind[1:],q.strip()) if q and q.strip() else None,VirtualKeyBoard,title=tr('Movie title') if kind=="?movie" else tr('Series title'),text="")
         else: self.browse(kind,"")
 
     def browse(self,kind,q):
         def get_rows(stop):
             items=api.titles(kind,q)
             if not items: return []
-            head=tr("Szukaj filmu…") if kind=="movie" else tr("Szukaj serialu…")
+            head=tr('Search movies…') if kind=="movie" else tr('Search series…')
             return [(head,(kind,None))]+[(name,(kind,mid),meta) for name,mid,meta in items]
-        self.load((tr("Wyniki   /   ")+q) if q else (tr("Filmy") if kind=="movie" else tr("Seriale")),get_rows,self.open_title)
+        self.load((tr('Results   /   ')+q) if q else (tr('Movies') if kind=="movie" else tr('Series')),get_rows,self.open_title)
 
     def series(self,mid):
-        self.load(tr("Odcinki"),lambda stop:api.episodes(mid),self.sources)
+        self.load(tr('Episodes'),lambda stop:api.episodes(mid),self.sources)
 
     def sources(self,mid):
         self.current_mid=mid
         if rdaddon.enabled():
-            self.load(tr("Torrentio RD   /   wybierz źródło"),lambda stop:rdaddon.streams(mid),self.addon_play)
+            self.load(tr('Torrentio RD   /   select a source'),lambda stop:rdaddon.streams(mid),self.addon_play)
             return
-        self["detail"].setText(tr("Połącz Torrentio RD w Ustawieniach, aby wyświetlić źródła RD."))
+        self["detail"].setText(tr('Connect Torrentio RD in Settings to see RD sources.'))
 
     def addon_play(self,pair):
         if "[rd download]" in self["items"].getCurrent().lower():
             from Screens.MessageBox import MessageBox
             self.session.openWithCallback(lambda ok:self.play(pair,True) if ok else None,
-                MessageBox,tr("Torrentio oznaczyło źródło jako RD download. Zlecić pobranie w Real-Debrid?"),MessageBox.TYPE_YESNO,default=False)
+                MessageBox,tr('Torrentio marked this source as RD download. Start the download in Real-Debrid?'),MessageBox.TYPE_YESNO,default=False)
         else: self.play(pair,True)
 
     def files(self,source):
         def listed(rows):
             self.history.append((self.title_text,self.rows,self.action,self["items"].getSelectedIndex()))
-            self.show_page(tr("Pliki   /   OK zleca pobranie w RD"),rows,self.play)
+            self.show_page(tr('Files   /   OK starts RD download'),rows,self.play)
             if len(rows)==1:
                 self.play(rows[0][1])
             else:
-                self["detail"].setText(tr("RD czeka na wybór. Zaznacz plik i naciśnij OK, aby rozpocząć pobieranie."))
+                self["detail"].setText(tr('RD is waiting for a file. Select one and press OK.'))
         self.run(lambda stop:api.files(source,stop),listed)
 
     def probe(self):
         if self.job or self.action not in (self.play,self.addon_play): return
         if not self.cached or self.cached[0]!=self.rows[self["items"].getSelectedIndex()][1]:
-            self["detail"].setText(tr("Najpierw uruchom wybrany plik przyciskiem OK."))
+            self["detail"].setText(tr('First play the selected file with OK.'))
             return
         url=self.cached[1]
         def show(result):
@@ -342,9 +346,9 @@ class Browser(Screen):
         self.run(lambda stop:api.probe(url),show)
 
     def returned(self,report=""):
-        self.report=report or tr("Zamknięto odtwarzacz")
+        self.report=report or tr('Player closed')
         self.footer()
-        self["detail"].setText(self.report+tr("  •  Czerwony: sprawdź adres filmu"))
+        self["detail"].setText(self.report+tr('  •  Red: check video URL'))
 
     def play(self,pair,addon=False):
         if addon: self.current_mid=pair[0]
@@ -356,8 +360,8 @@ class Browser(Screen):
             def selected(row):
                 if row is not None:
                     self.open_video(pair,addon,mid,name,row[1])
-            self.session.openWithCallback(selected,ChoiceBox,title=tr("Jak odtworzyć?"),
-                list=[(tr("Kontynuuj od ")+resume.clock(point),point),(tr("Odtwórz od początku"),0)])
+            self.session.openWithCallback(selected,ChoiceBox,title=tr('How would you like to play?'),
+                list=[(tr('Resume from ')+resume.clock(point),point),(tr('Play from beginning'),0)])
         else:
             self.open_video(pair,addon,mid,name,0)
 
@@ -378,8 +382,8 @@ class Browser(Screen):
             resolver=rdaddon.resolve if addon else api.resolve
             self.run(lambda stop:resolver(pair,stop),start)
             if self.job:
-                self["help"].setText(tr("EXIT  przerwij oczekiwanie"))
-                if addon: self["detail"].setText(tr("Torrentio RD • sprawdzam link…"))
+                self["help"].setText(tr('EXIT  cancel'))
+                if addon: self["detail"].setText(tr('Torrentio RD • checking link…'))
 
 def prefer_polish(player):
     timer=eTimer()
@@ -399,4 +403,3 @@ def prefer_polish(player):
     timer.callback.append(check)
     player.onClose.append(timer.stop)
     timer.start(1500,True)
-

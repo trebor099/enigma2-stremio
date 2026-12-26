@@ -18,7 +18,7 @@ for why in ['doEofInternal','leavePlayerOnExit','leavePlayer']:
 with patch.object(c.http,'build_opener') as op:
  r=op.return_value.open.return_value.__enter__.return_value
  r.status=206
- for sig,fmt in [(b'\x1aE\xdf\xa3','MKV'),(b'<html>','HTML'),(b'','pusto')]:
+ for sig,fmt in [(b'\x1aE\xdf\xa3','MKV'),(b'<html>','HTML'),(b'','empty')]:
   r.read.return_value=sig
   result=c.probe('https://example.com/private')
   assert fmt in result and 'private' not in result

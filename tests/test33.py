@@ -12,4 +12,3 @@ for name,item in b.rows:
 b.back()
 assert b.action==b.choose
 print("6 tests OK")
-

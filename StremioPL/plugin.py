@@ -1,3 +1,4 @@
+from .i18n import tr
 from Plugins.Plugin import PluginDescriptor
 
 def main(session, **kwargs):
@@ -5,4 +6,4 @@ def main(session, **kwargs):
     session.open(Browser)
 
 def Plugins(**kwargs):
-    return [PluginDescriptor(name="Stremio PL",description="Filmy i seriale • Real-Debrid",where=PluginDescriptor.WHERE_PLUGINMENU,fnc=main)]
+    return [PluginDescriptor(name="Stremio PL",description=tr('Movies and series • Real-Debrid'),where=PluginDescriptor.WHERE_PLUGINMENU,fnc=main)]

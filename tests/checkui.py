@@ -18,7 +18,7 @@ ui.api.titles=lambda k,q:[('Test','tt1',{'id':'tt1'}),('Test2','tt2',{'id':'tt2'
 b.pick()
 assert b.rows[0][1]==('movie',None)
 b.search()
-assert b.session.openWithCallback.call_args.kwargs['title']=='Tytuł filmu'
+assert b.session.openWithCallback.call_args.kwargs['title']=='Movie title'
 b['items'].getSelectedIndex.return_value=1
 b.detail()
 assert b.wanted=='tt1'

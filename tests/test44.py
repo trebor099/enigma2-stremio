@@ -17,10 +17,10 @@ with TemporaryDirectory() as d:
         browser = ui.Browser(MagicMock())
         browser.home()
         browser.choose("settings")
-        assert any("Odłącz" in r[0] for r in browser.rows)
+        assert any("Disconnect" in r[0] for r in browser.rows)
         torrentio.activate(False)
         assert not torrentio.enabled()
         assert Path(token).exists()
         browser.sources("tt123")
-        assert "Ustawienia" in browser["detail"].setText.call_args.args[0]
+        assert "Settings" in browser["detail"].setText.call_args.args[0]
 print("Settings and persistent connection marker OK")

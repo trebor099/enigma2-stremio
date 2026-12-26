@@ -49,7 +49,7 @@ class Bookmark:
         now=time.monotonic()
         if self.pending and now-self.started>=30:
             self.failed=True
-            return tr("Nie udało się przewinąć. Zachowano poprzednią pozycję.")
+            return tr('Could not seek. Previous position retained.')
         try:
             srv=session.nav.getCurrentService()
             seek=srv and srv.seek()
@@ -86,4 +86,3 @@ class Bookmark:
             save(self.mid,0 if finished else self.position)
             self.last_error=False
         except OSError: self.last_error=True
-

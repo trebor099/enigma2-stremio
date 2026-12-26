@@ -1,15 +1,15 @@
-# Stremio PL 0.4.3 • instalacja i obsługa
+# Stremio PL 0.4.6 • instalacja i obsługa
 
-[Strona projektu](README.md) · [Wydanie v0.4.3](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.4.3)
+[Strona projektu](README.md) · [Wydanie v0.4.6](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.4.6)
 
 ## 1. Przygotowanie dekodera
 
 Potrzebujesz OpenPLi 10 z Pythonem 3, dostępu SSH i adresu IP dekodera. Adres sprawdzisz w ustawieniach sieci Enigma2. Przed zmianami wykonaj kopię ustawień dekodera. Jeśli aktualizujesz wtyczkę, zamknij ją. Konfiguracja w katalogu `/etc/enigma2` pozostanie na miejscu.
 
-**Na komputerze** pobierz na komputer  `StremioPL_0.4.3_all.ipk` i wgraj pakiet na dekoder do katalogu /tmp.
+**Na komputerze** pobierz na komputer  `StremioPL_0.4.6_all.ipk` i wgraj pakiet na dekoder do katalogu /tmp.
 
 opkg update
-opkg install /tmp/StremioPL_0.4.3_all.ipk
+opkg install /tmp/StremioPL_0.4.6_all.ipk
 opkg list-installed | grep '^enigma2-plugin-extensions-stremiopl '
 
 ### Dodatkowe odtwarzacze
@@ -27,7 +27,7 @@ Jeżeli pakiety są dostępne, brakujące składniki możesz doinstalować na de
 opkg install enigma2-plugin-systemplugins-serviceapp gstplayer exteplayer3
 ```
 
-Po instalacji i po zakończeniu nagrań wybierz w menu zasilania **Restart interfejsu graficznego**. Następnie otwórz **Menu → Wtyczki → Stremio PL**. Sprawdź najpierw próbki lokalne.
+Po instalacji i po zakończeniu nagrań wybierz w menu zasilania **Restart interfejsu graficznego**. Następnie otwórz **Menu → Wtyczki → Stremio PL**. Przy pierwszej instalacji interfejs jest po angielsku. Wybierz **Settings → Language** i naciśnij OK, aby przełączyć na polski. Wtyczka zachowa zapisany wybór po aktualizacji. Próbki znajdziesz w **Ustawienia → Test lokalny MKV i MP4**.
 
 ## 3. Konto Real-Debrid
 
@@ -41,15 +41,14 @@ Nadaj plikowi uprawnienia 600. Klucz jest przechowywany lokalnie w postaci jawne
 chmod 600 /etc/enigma2/stremiopl.token
 ```
 
-Na ekranie głównym wybierz **Sprawdź połączenie z Real-Debrid**. Nie wysyłaj nikomu tokena ani wyników polecenia wyświetlającego jego zawartość.
+Wybierz **Ustawienia → Sprawdź połączenie z Real-Debrid**. Nie wysyłaj nikomu tokena ani wyników polecenia wyświetlającego jego zawartość.
 
 ### Torrentio RD
 
-W trybie klasycznym wtyczka pyta Torrentio o źródła i obsługuje konto bezpośrednio przez API RD. Po wybraniu **Włącz Torrentio RD** i potwierdzeniu zgody klucz RD jest wysyłany w adresie żądania HTTPS do zewnętrznego serwisu `torrentio.strem.fun`. Adres może trafić do logów usługi. Włącz tę opcję tylko wtedy, gdy ufasz dostawcy. Wyłączenie dodatku przywraca tryb klasyczny.
+Po wybraniu **Ustawienia → Połącz Torrentio RD** i potwierdzeniu zgody klucz RD jest wysyłany w adresie żądania HTTPS do zewnętrznego serwisu `torrentio.strem.fun`. Adres może trafić do logów usługi. Włącz tę opcję tylko wtedy, gdy ufasz dostawcy. Opcja **Odłącz Torrentio RD** wyłącza dostęp do źródeł i zachowuje token na dekoderze.
 
 - **[RD+]** oznacza źródło wskazane przez dodatek jako gotowe. Dostępność może się zmienić.
 - **[RD download]** wymaga potwierdzenia zlecenia pobrania. Po przygotowaniu pliku odśwież listę źródeł.
-- W trybie klasycznym wybór źródła z jednym filmem automatycznie zleca pobranie. Przy kilku plikach wybierz właściwy i naciśnij OK. EXIT kończy oczekiwanie we wtyczce, zadanie może pozostać w RD.
 
 ## 4. Obsługa pilotem
 
@@ -63,7 +62,7 @@ W trybie klasycznym wtyczka pyta Torrentio o źródła i obsługuje konto bezpo�
 | Żółty | Wskazówka dotycząca audio | Natywny wybór audio w OpenPLi |
 | SUBTITLE | — | Menu napisów |
 
-**Audio.** Jeżeli obraz jest widoczny, a dźwięku brak, przed uruchomieniem pliku przełącz tryb niebieskim przyciskiem na 5001 (GstPlayer). Na testowym SF8008 pomogło to przy odtwarzaniu MKV. Tryb 5002 wymaga ExtePlayer3. Wersja 0.4.3 pokazuje wszystkie tryby niezależnie od zainstalowanych pakietów i zaczyna od 4097. Lektor musi być dostępny w ścieżce audio materiału.
+**Audio.** Jeżeli obraz jest widoczny, a dźwięku brak, przed uruchomieniem pliku przełącz tryb niebieskim przyciskiem na 5001 (GstPlayer). Na testowym SF8008 pomogło to przy odtwarzaniu MKV. Tryb 5002 wymaga ExtePlayer3. Wersja 0.4.6 pokazuje wszystkie tryby niezależnie od zainstalowanych pakietów i zaczyna od 4097. Lektor musi być dostępny w ścieżce audio materiału.
 
 **Napisy.** Podczas odtwarzania naciśnij SUBTITLE. Wybierz napisy wbudowane, pobieranie polskich napisów do filmu lub lokalny plik SRT/VTT z `/tmp`, `/media/hdd/napisy` albo `/media/usb/napisy`. Dla napisów zewnętrznych można zmieniać przesunięcie co 0,5 s. Wyszukiwanie online dotyczy filmów. Pliki w `/tmp` mogą zniknąć po restarcie.
 
