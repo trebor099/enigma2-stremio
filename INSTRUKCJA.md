@@ -1,8 +1,8 @@
-# Stremio PL 0.5.1 • instalacja i obsługa
+# Stremio PL 0.6.0 • instalacja i obsługa
 
 [English](INSTALL.md) | **Polski**
 
-[Strona projektu](README.pl.md) · [Wydanie v0.5.1](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.5.1)
+[Strona projektu](README.pl.md) · [Wydanie v0.6.0](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.6.0)
 
 ## 1. Przygotowanie dekodera
 
@@ -10,7 +10,7 @@ Potrzebujesz OpenPLi 10 z Pythonem 3, dostępu SSH i adresu IP dekodera. Adres s
 
 ### Wymagane pakiety
 
-Pakiet IPK w wersji 0.5.1 deklaruje poniższe dokładne nazwy zależności w polu Depends.
+Pakiet IPK w wersji 0.6.0 deklaruje poniższe dokładne nazwy zależności w polu Depends.
 
 | Pakiet (opkg) | Zastosowanie |
 |---|---|
@@ -19,6 +19,7 @@ Pakiet IPK w wersji 0.5.1 deklaruje poniższe dokładne nazwy zależności w pol
 | `python3-json` | Obsługa odpowiedzi JSON z API katalogu i usług |
 | `python3-twisted-core` | Operacje sieciowe w tle |
 | `python3-netclient` | Moduły klienta HTTP i HTTPS |
+| `python3-netserver` | Lokalny serwer konfiguracji WWW |
 | `python3-crypt` | Obliczanie skrótów i weryfikacja sum kontrolnych |
 | `python3-compression` | Obsługa skompresowanych odpowiedzi i napisów |
 | `ca-certificates` | Weryfikacja certyfikatów TLS |
@@ -40,7 +41,7 @@ Pakiety te są zadeklarowane w polu Recommends. Opkg standardowo doinstalowuje b
 Na dekoderze w sesji SSH wykonaj polecenie.
 
 ```sh
-opkg list-installed | grep -E '^(enigma2|python3-core|python3-json|python3-twisted-core|python3-netclient|python3-crypt|python3-compression|ca-certificates|enigma2-plugin-systemplugins-serviceapp|gstplayer|exteplayer3) '
+opkg list-installed | grep -E '^(enigma2|python3-core|python3-json|python3-twisted-core|python3-netclient|python3-netserver|python3-crypt|python3-compression|ca-certificates|enigma2-plugin-systemplugins-serviceapp|gstplayer|exteplayer3) '
 ```
 
 Brak danego pakietu na liście oznacza, że nie został wykazany jako zainstalowany. Do instalacji przez SSH potrzebne są również polecenia wget, mktemp i sha256sum. Jeśli pobieranie po HTTPS nie działa z powodu braku certyfikatów CA, zainstaluj ca-certificates z feedów systemu przed pobraniem IPK.
@@ -57,7 +58,7 @@ Wklej poniższy blok w sesji SSH dekodera. Polecenia pobiorą pakiet i sumę kon
 
 ```sh
 (
-  version=0.5.1
+  version=0.6.0
   base="https://github.com/trebor099/enigma2-stremio/releases/download/v$version"
   package="StremioPL_${version}_all.ipk"
   dir=$(mktemp -d /tmp/stremiopl.XXXXXX) || exit 1
@@ -156,6 +157,31 @@ https://raw.githubusercontent.com/trebor099/enigma2-stremio/main/tests/manifest/
 5. Wyłącz dodatek i sprawdź, czy znika z listy dostawców. Włącz go ponownie i sprawdź, czy ustawienie pozostaje aktywne po restarcie Enigmy2. Po teście możesz usunąć dodatek.
 
 W przypadku dostawcy wymagającego konta, np. AllDebrid, skonfiguruj zaufany i zgodny dodatek Stremio przy użyciu własnego konta, a następnie skopiuj gotowy adres manifestu do StremioPL. Osobny klient API AllDebrid nie jest potrzebny, jeśli dodatek zwraca bezpośrednie źródła HTTPS. Nie publikuj adresów manifestów zawierających klucze API. Pomyślny test manifestu nie potwierdza jeszcze działania odtwarzania ani zgodności mechanizmu rozwiązywania adresów z konkretnym dostawcą. Korzystaj wyłącznie z zaufanych dodatków.
+
+## Konfiguracja WWW (0.6.0)
+
+Opcjonalny panel WWW PL/EN korzysta ze wspólnych ustawień wtyczki. Nasłuchuje tylko na lokalnym interfejsie dekodera, nie startuje automatycznie, wygasa po 15 minutach i zatrzymuje się po zamknięciu wtyczki.
+
+1. Na dekoderze wybierz **Ustawienia → Konfiguracja WWW**. Zapisz wyświetlony ośmiocyfrowy kod i pozostaw wtyczkę otwartą.
+2. Na komputerze uruchom polecenie, zastępując ADRES_IP adresem dekodera. Nie zamykaj terminala SSH.
+
+```sh
+ssh -N -L 127.0.0.1:8765:127.0.0.1:8765 root@ADRES_IP
+```
+
+3. Na tym samym komputerze otwórz w przeglądarce `http://127.0.0.1:8765/`. Zaloguj się jako `stremio`, używając kodu wyświetlonego na dekoderze.
+4. Zapisz język interfejsu, preferencje napisów i audio oraz tryb odtwarzacza. Zarządzaj zaufanymi manifestami, zmień token RD albo włącz, wyłącz i przetestuj RD. Zapisane dane dostępu nie są wyświetlane. Panel sprawdza aktualizacje; instalacja i restart GUI pozostają w menu wtyczki na TV. Otwórz ponownie wtyczkę, aby odświeżyć ustawienia.
+5. Zamknij wtyczkę lub ponownie wybierz Konfiguracja WWW i zatrzymaj serwer. Zamknij terminal SSH.
+
+Tunel SSH szyfruje połączenie. Nie wystawiaj portu 8765 do LAN lub Internetu, nie ustawiaj przekierowania na routerze i nie wyłączaj uwierzytelniania. Na telefonie potrzebny jest zaufany klient SSH obsługujący lokalne przekierowanie portów. Jeśli panel się nie uruchamia, sprawdź pakiet `python3-netserver`, dostępność portu 8765 i obsługę przekierowań przez SSH.
+
+### OpenWebif
+
+OpenWebif ma [mechanizm rejestracji zewnętrznych zasobów WWW](https://github.com/E2OpenPlugins/e2openplugin-OpenWebif/blob/master/plugin/httpserver.py). W 0.6.0 nie włączono bezpośredniego osadzania panelu, ponieważ konfiguracje HTTPS i uwierzytelniania różnią się między obrazami. Panel działa niezależnie, nie modyfikuje OpenWebif i nie wymaga go do działania. Bezpośrednie rozszerzenie wymaga dalszych testów na dekoderach.
+
+### Torrentio bez konta premium
+
+W **Ustawienia → Dodatki Stremio → Dodaj Torrentio bez konta** (także w panelu WWW) potwierdź komunikat zaufania. Opcja dodaje publiczny manifest bez przekazywania klucza RD. Odtwarzane są wyłącznie zgodne bezpośrednie źródła HTTPS. Jeżeli dodatek zwróci źródła wyłącznie torrentowe (`infoHash`), wymagany jest osobny silnik strumieniowania. Wersja 0.6.0 nie instaluje ani nie zawiera silnika torrentów; odtwarzanie takich źródeł bez konta premium nie zostało wdrożone. Korzystaj z materiałów, do których masz uprawnienia.
 
 ## 4. Obsługa pilotem
 

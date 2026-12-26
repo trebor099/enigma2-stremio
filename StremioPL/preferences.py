@@ -57,6 +57,7 @@ def set_value(kind, value):
     if kind not in ("audio", "subtitles") or value not in ("auto", "all", *NAMES):
         raise ValueError("Invalid media language")
     data = {key: get(key) for key in ("audio", "subtitles")}
+    data["player"] = player()
     data[kind] = value
     save(PATH, json.dumps(data))
 
@@ -83,3 +84,21 @@ def choices(kind):
 
 def matches(value, code):
     return bool(code and any(normalize(part) == code for part in re.split(r"[/,; ]+", str(value))))
+
+def player():
+    try:
+        with open(PATH, encoding="utf-8") as file:
+            value = json.load(file).get("player")
+        if type(value) is int and value in (4097,5001,5002):
+            return value
+    except (OSError,ValueError,AttributeError,TypeError):
+        pass
+    return 4097
+
+
+def set_player(value):
+    mode=int(value)
+    if mode not in (4097,5001,5002): raise ValueError("Invalid player")
+    data={key:get(key) for key in ("audio","subtitles")}
+    data["player"]=mode
+    save(PATH,json.dumps(data))

@@ -58,7 +58,7 @@ class Browser(Screen):
         self.history=[]
         self.job=None
         self.installing=False
-        self.mode=4097
+        self.mode=preferences.player()
         self.cached=None
         self.report=""
         self.rows=[]
@@ -79,6 +79,7 @@ class Browser(Screen):
             (tr('Subtitle language: ')+preferences.label(preferences.get('subtitles')),"subtitle_language"),
             (tr('Preferred audio: ')+preferences.label(preferences.get('audio'),'audio'),"audio_language"),
             (tr('Stremio add-ons'),"addons"),
+            (tr('Web configuration'),"webconfig"),
             (tr('Check for updates'),"update"),
             (tr('Language: ')+language().upper(),"language")],self.choose)
 
@@ -182,6 +183,8 @@ class Browser(Screen):
     def toggle(self):
         if not self.job:
             self.mode={4097:5001,5001:5002,5002:4097}[self.mode]
+            try: preferences.set_player(self.mode)
+            except OSError: pass
             self.footer()
 
     def detail(self):
@@ -285,6 +288,9 @@ class Browser(Screen):
             self.history.append((self.title_text,self.rows,self.action,self["items"].getSelectedIndex()))
             self.addon_settings()
             return
+        if kind=="webconfig":
+            self.web_configuration()
+            return
         if kind=="update":
             self.check_update()
             return
@@ -333,6 +339,21 @@ class Browser(Screen):
             self.session.openWithCallback(lambda q:self.browse(kind[1:],q.strip()) if q and q.strip() else None,VirtualKeyBoard,title=tr('Movie title') if kind=="?movie" else tr('Series title'),text="")
         else: self.browse(kind,"")
 
+    def web_configuration(self):
+        from Screens.MessageBox import MessageBox
+        try:
+            from . import webconfig
+            if webconfig.active():
+                def stopped(answer):
+                    if answer: webconfig.stop()
+                self.session.openWithCallback(stopped,MessageBox,tr('Web panel is active. Stop it?'),MessageBox.TYPE_YESNO,default=True)
+                return
+            port,pin=webconfig.start()
+            self.onClose.append(webconfig.stop)
+            self.session.open(MessageBox,tr('Web panel enabled for 15 minutes. SSH tunnel port: %d. User: stremio. Access code: %s. Open http://127.0.0.1:%d on your computer after setting up the tunnel.')%(port,pin,port),MessageBox.TYPE_INFO)
+        except (ImportError,OSError):
+            self["detail"].setText(tr('Could not start web panel. Check python3-netserver and port 8765.'))
+
     def choose_media_language(self, kind):
         from Screens.ChoiceBox import ChoiceBox
         rows=preferences.choices(kind)
@@ -349,6 +370,8 @@ class Browser(Screen):
 
     def addon_settings(self):
         rows=[(tr('Add Stremio manifest…'),None)]
+        if not any(r["url"]==addons.TORRENTIO_MANIFEST for r in addons.entries()):
+            rows.append((tr('Add Torrentio without account'),"torrentio_preset"))
         for i,row in enumerate(addons.entries()):
             status=tr('Enabled') if row.get("enabled") else tr('Disabled')
             rows.append(("%d. %s • %s"%(i+1,row["name"],status),row))
@@ -357,7 +380,7 @@ class Browser(Screen):
     def manage_addon(self, row):
         from Screens.ChoiceBox import ChoiceBox
         from Screens.MessageBox import MessageBox
-        if row is None:
+        if row is None or row=="torrentio_preset":
             def entered(value):
                 if not value: return
                 def confirmed(answer):
@@ -373,7 +396,10 @@ class Browser(Screen):
                 self.session.openWithCallback(confirmed,MessageBox,
                     tr('Connect only to an add-on you trust. Its URL may contain account credentials. Selected title IDs will be sent to this add-on. Continue?'),
                     MessageBox.TYPE_YESNO,default=False)
-            self.session.openWithCallback(entered,VirtualKeyBoard,title=tr('Stremio manifest.json URL'),text="")
+            if row=="torrentio_preset":
+                entered(addons.TORRENTIO_MANIFEST)
+            else:
+                self.session.openWithCallback(entered,VirtualKeyBoard,title=tr('Stremio manifest.json URL'),text="")
             return
         def operate(choice):
             if not choice: return

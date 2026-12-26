@@ -13,6 +13,7 @@ from .torrentio import save, NoFollow
 from .version import VERSION
 
 PATH = "/etc/enigma2/stremiopl.addons.json"
+TORRENTIO_MANIFEST = "https://torrentio.strem.fun/manifest.json"
 MAX_ADDONS = 12
 LIMIT = 2 * 1024 * 1024
 _retry = {}
@@ -163,7 +164,13 @@ def sources(row, mid):
             continue
         # Do not expose configured path segments (often account tokens) to the player.
         config_parts = [unquote(p) for p in urlsplit(manifest).path.split("/")[:-1] if len(p) >= 12]
-        if any(part in unquote(target) for part in config_parts):
+        # Configured add-ons may encode key=value fields in the manifest but
+        # place only the key value in a resolver URL. Never pass those to Enigma.
+        credentials = [field.partition("=")[2] for part in config_parts for field in part.split("|")
+                       if "=" in field and len(field.partition("=")[2]) >= 6]
+        if any(part in unquote(target) for part in config_parts + credentials):
+            continue
+        if urlsplit(target).netloc == urlsplit(manifest).netloc and urlsplit(target).path.startswith("/resolve/"):
             continue
         # Extract only recognised format tags, never display arbitrary strings or URLs.
         description = " ".join(str(item.get(k) or "") for k in ("name", "title", "description"))[:2000]
@@ -171,4 +178,6 @@ def sources(row, mid):
         label = tr("HTTPS source %d") % (len(result)+1)
         if tags: label += " • " + " / ".join(dict.fromkeys(tags))[:100]
         result.append((label, (mid, target)))
+    if not result and any(isinstance(item,dict) and item.get("infoHash") for item in raw):
+        raise Problem(tr("Torrent-only sources require a separate streaming engine."))
     return result

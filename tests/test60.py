@@ -1,0 +1,67 @@
+"""Loopback HTTP panel, authentication, POST checks, persistence and torrent-only handling."""
+from test50 import *
+from StremioPL import webconfig as web
+import base64
+import http.client
+from urllib.parse import urlencode
+
+with TemporaryDirectory() as d, patch.object(pref,"PATH",d+"/media"), \
+     patch.object(addons,"PATH",d+"/addons"), patch.object(i18n,"PATH",d+"/language"), \
+     patch.object(torrentio.api,"KEY",d+"/token"), patch.object(torrentio,"ROOT",d+"/rd"):
+    panel=web.Panel(0)
+    panel.thread.start()
+    auth="Basic "+base64.b64encode(("stremio:"+panel.pin).encode()).decode()
+    origin="http://127.0.0.1:"+str(panel.port)
+    def request(method="GET",fields=None,headers=None):
+        con=http.client.HTTPConnection("127.0.0.1",panel.port,timeout=5)
+        h={"Authorization":auth,"Origin":origin}
+        if fields is not None: h["Content-Type"]="application/x-www-form-urlencoded"
+        h.update(headers or {})
+        con.request(method,"/",urlencode(fields) if fields is not None else None,h)
+        response=con.getresponse()
+        result=(response.status,response.read().decode(),response.getheader("Cache-Control"))
+        con.close()
+        return result
+    try:
+        assert panel.server_address[0]=="127.0.0.1"
+        assert request(headers={"Authorization":""})[0]==401
+        assert request(headers={"Host":"attacker.example"})[0]==403
+        status,body,cache=request()
+        assert status==200 and cache=="no-store" and "StremioPL" in body
+        assert "Preferences" in body and "Add manifest" in body
+        assert request("POST",{"action":"language","value":"pl","csrf":"bad"})[0]==403
+        assert request("POST",{"action":"language","value":"pl","csrf":panel.csrf},headers={"Origin":"http://attacker.example"})[0]==403
+        def submit(action,value="",**fields):
+            return request("POST",dict(action=action,value=value,csrf=panel.csrf,**fields))
+        assert "Preferencje" in submit("language","pl")[1]
+        submit("audio","pl")
+        submit("player","5001")
+        submit("subtitles","en")
+        assert pref.get("audio")=="pl" and pref.player()==5001 and pref.get("subtitles")=="en"
+        body=submit("token","test-key-not-for-display")[1]
+        assert "test-key-not-for-display" not in body
+        assert not torrentio.enabled() and os.stat(torrentio.api.KEY).st_mode & 0o777==0o600
+        row={"url":"https://example.org/private-test-key/manifest.json","name":"example.org","enabled":True,"types":["movie"]}
+        with patch.object(addons,"inspect",return_value=row) as inspect:
+            assert "example.org" in submit("add",row["url"],confirm="yes")[1]
+            inspect.assert_called_once_with(row["url"])
+        assert "private-test-key" not in request()[1]
+        submit("toggle",web.ref(row,panel.csrf))
+        assert not addons.entries()[0]["enabled"]
+        submit("remove",web.ref(row,panel.csrf))
+        assert addons.entries()==[]
+        spec={"types":["movie"],"resources":["stream"]}
+        with patch.object(addons,"fetch",side_effect=[spec,{"streams":[{"infoHash":"0"*40}]}]):
+            try: addons.sources(row,"tt123")
+            except addons.Problem as error: assert "silnika" in str(error)
+            else: raise AssertionError("Torrent-only source should not reach media player")
+    finally:
+        panel.done.set()
+        panel.thread.join(3)
+        assert not panel.active()
+print("Web panel authentication, CSRF, host checks, PL/EN, masked settings and local persistence OK")
+# Resolver URLs must not expose a credential embedded inside a manifest field.
+configured={"url":"https://example.org/alldebrid=private-fixture-key/manifest.json","name":"example.org","enabled":True,"types":["movie"]}
+with patch.object(addons,"fetch",side_effect=[{"types":["movie"],"resources":["stream"]},
+    {"streams":[{"url":"https://example.org/resolve/alldebrid/private-fixture-key/file"},{"url":"https://media.example.org/private-fixture-key/file"},{"url":"https://media.example.org/test.mp4"}]}]):
+    assert addons.sources(configured,"tt123")==[("HTTPS source 1",("tt123","https://media.example.org/test.mp4"))]

@@ -284,3 +284,12 @@ PL.update({
     "Open connection settings": "Otwórz ustawienia połączenia",
     "Add-on is disabled or removed.": "Dodatek wyłączony lub usunięty.",
 })
+
+PL.update({
+    "Web configuration": "Konfiguracja WWW",
+    "Add Torrentio without account": "Dodaj Torrentio bez konta",
+    "Web panel is active. Stop it?": "Panel WWW aktywny. Zatrzymać?",
+    "Web panel enabled for 15 minutes. SSH tunnel port: %d. User: stremio. Access code: %s. Open http://127.0.0.1:%d on your computer after setting up the tunnel.": "Panel WWW włączony na 15 minut. Port tunelu SSH: %d. Użytkownik: stremio. Kod dostępu: %s. Po uruchomieniu tunelu otwórz na komputerze http://127.0.0.1:%d.",
+    "Could not start web panel. Check python3-netserver and port 8765.": "Nie udało się uruchomić panelu WWW. Sprawdź python3-netserver i port 8765.",
+    "Torrent-only sources require a separate streaming engine.": "Źródła torrentowe wymagają osobnego silnika strumieniowania.",
+})

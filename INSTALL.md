@@ -8,7 +8,7 @@ A Python 3 Enigma2 image with opkg, the Python JSON and Twisted core packages, i
 
 ### Required packages
 
-The version 0.5.1 IPK declares these exact package names in its Depends field.
+The version 0.6.0 IPK declares these exact package names in its Depends field.
 
 | Package (opkg) | Purpose |
 |---|---|
@@ -17,6 +17,7 @@ The version 0.5.1 IPK declares these exact package names in its Depends field.
 | `python3-json` | JSON responses from catalogue and service APIs |
 | `python3-twisted-core` | Background network operations |
 | `python3-netclient` | HTTP and HTTPS client modules |
+| `python3-netserver` | Loopback web configuration server |
 | `python3-crypt` | Hashing and checksum verification |
 | `python3-compression` | Compressed responses and subtitles |
 | `ca-certificates` | TLS certificate verification |
@@ -38,7 +39,7 @@ These packages are declared in Recommends. opkg normally installs missing recomm
 Run this command on the receiver via SSH.
 
 ```sh
-opkg list-installed | grep -E '^(enigma2|python3-core|python3-json|python3-twisted-core|python3-netclient|python3-crypt|python3-compression|ca-certificates|enigma2-plugin-systemplugins-serviceapp|gstplayer|exteplayer3) '
+opkg list-installed | grep -E '^(enigma2|python3-core|python3-json|python3-twisted-core|python3-netclient|python3-netserver|python3-crypt|python3-compression|ca-certificates|enigma2-plugin-systemplugins-serviceapp|gstplayer|exteplayer3) '
 ```
 
 A missing line means the corresponding package was not listed as installed. To check whether the optional players are available from the system feeds, run the following.
@@ -68,7 +69,7 @@ Close the plugin before updating. Paste the following block into the receiver's 
 
 ```sh
 (
-  version=0.5.1
+  version=0.6.0
   base="https://github.com/trebor099/enigma2-stremio/releases/download/v$version"
   package="StremioPL_${version}_all.ipk"
   dir=$(mktemp -d /tmp/stremiopl.XXXXXX) || exit 1
@@ -120,6 +121,31 @@ https://raw.githubusercontent.com/trebor099/enigma2-stremio/main/tests/manifest/
 5. Disable the add-on and confirm it is no longer offered, then re-enable it and check persistence after restarting Enigma2. Remove it when finished.
 
 For a real account-backed provider such as AllDebrid, configure a trusted compatible Stremio add-on with your own account, then copy its configured manifest URL into StremioPL. No separate AllDebrid API client is required for add-ons returning direct HTTPS media links. Do not copy your manifest URL into public issues or messages. A successful connection test verifies only the manifest; provider-specific playback, resolver URLs, and any account-dependent functionality still require testing. Do not add a manifest containing credentials unless you trust the provider.
+
+## Web configuration (0.6.0)
+
+The optional PL/EN web panel shares settings with the TV plugin. It listens only on receiver loopback, never starts at boot, expires after 15 minutes, and stops when the plugin is closed.
+
+1. On the TV choose **Settings → Web configuration**. Note the eight-digit access code and keep the plugin open.
+2. On the computer run the following command, replacing RECEIVER_IP with the receiver's IP. Keep the SSH terminal open.
+
+```sh
+ssh -N -L 127.0.0.1:8765:127.0.0.1:8765 root@RECEIVER_IP
+```
+
+3. Open `http://127.0.0.1:8765/` in a browser on the same computer. Sign in as `stremio` using the code displayed on the receiver.
+4. Save the interface language, subtitle/audio preferences and player mode. Manage trusted manifests, replace the RD token or enable/disable/test RD, and check for updates. Saved credentials are not displayed. Installation and GUI restart remain in the TV plugin. Reopen the TV plugin to refresh its settings.
+5. Close the plugin or select Web configuration again and stop the server. Close the SSH terminal.
+
+The SSH tunnel encrypts the connection. Do not expose port 8765 to the LAN or internet, bypass authentication, or forward it on your router. A telephone requires a trusted SSH client supporting local forwarding. If the panel cannot start, verify `python3-netserver`, port 8765, and SSH local-forwarding support.
+
+### OpenWebif
+
+OpenWebif has an [external web-resource registration mechanism](https://github.com/E2OpenPlugins/e2openplugin-OpenWebif/blob/master/plugin/httpserver.py). Direct embedding is not enabled in 0.6.0 because HTTPS and authentication configuration differ between images. The independent panel does not modify or require OpenWebif and can coexist with it. An integrated extension requires further receiver testing.
+
+### Torrentio without a premium account
+
+Choose **Settings → Stremio add-ons → Add Torrentio without account** (also in the web panel) and confirm the trust prompt. This adds the public manifest without passing the RD key. Only compatible direct HTTPS sources are playable. When the add-on returns torrent-only `infoHash` sources, a separate streaming engine is required. Version 0.6.0 does not include or install such an engine; premium-free torrent playback is not implemented. Use authorized media only.
 
 ## Check playback
 

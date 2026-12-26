@@ -1,0 +1,245 @@
+"""Opt-in local configuration server. Reach only through an authenticated SSH tunnel."""
+import base64
+import hmac
+import html
+import secrets
+import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Event, Thread, Lock
+from urllib.parse import parse_qs
+from . import addons, client, i18n, preferences, torrentio, updater
+from .version import VERSION
+
+PORT = 8765
+LIFETIME = 900
+TORRENTIO = addons.TORRENTIO_MANIFEST
+TEST_MANIFEST = "https://raw.githubusercontent.com/trebor099/enigma2-stremio/main/tests/manifest/manifest.json"
+_lock = Lock()
+_panel = None
+
+
+def esc(value):
+    return html.escape(str(value), quote=True)
+
+
+def L(en, pl):
+    return pl if i18n.language() == "pl" else en
+
+
+class Panel(HTTPServer):
+    allow_reuse_address = True
+
+    def __init__(self, port=PORT):
+        super().__init__(("127.0.0.1", port), Handler)
+        self.timeout = 0.3
+        self.pin = "%08d" % secrets.randbelow(100000000)
+        self.csrf = secrets.token_urlsafe(24)
+        self.deadline = time.monotonic() + LIFETIME
+        self.done = Event()
+        self.failures = 0
+        self.port = self.server_address[1]
+        self.hosts = ("127.0.0.1:%d" % self.port, "localhost:%d" % self.port)
+        self.thread = Thread(target=self.loop, daemon=True)
+
+    def get_request(self):
+        sock, addr = super().get_request()
+        sock.settimeout(8)
+        return sock, addr
+
+    def loop(self):
+        try:
+            while not self.done.is_set() and time.monotonic() < self.deadline:
+                self.handle_request()
+        finally:
+            self.server_close()
+            self.done.set()
+
+    def active(self):
+        return not self.done.is_set() and time.monotonic() < self.deadline
+
+
+def active():
+    return _panel is not None and _panel.active()
+
+
+def start():
+    global _panel
+    with _lock:
+        if active():
+            return _panel.port, _panel.pin
+        _panel = Panel()
+        _panel.thread.start()
+        return _panel.port, _panel.pin
+
+
+def stop():
+    with _lock:
+        if _panel:
+            _panel.done.set()
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "StremioPL"
+    sys_version = ""
+
+    def log_message(self, *args):
+        # URLs, credentials and form fields must never appear in request logs.
+        pass
+
+    def reply(self, body, code=200, auth=False):
+        data = body.encode("utf-8")
+        self.send_response(code)
+        if auth:
+            self.send_header("WWW-Authenticate", 'Basic realm="StremioPL local configuration"')
+        self.send_header("Content-Type","text/html; charset=utf-8")
+        self.send_header("Cache-Control","no-store")
+        self.send_header("X-Content-Type-Options","nosniff")
+        self.send_header("X-Frame-Options","DENY")
+        self.send_header("Referrer-Policy","no-referrer")
+        self.send_header("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+        self.send_header("Content-Length",str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def authorize(self):
+        if not self.server.active() or self.headers.get("Host") not in self.server.hosts or self.client_address[0] != "127.0.0.1":
+            self.reply("Forbidden",403)
+            return False
+        if self.path != "/":
+            self.reply("Not found",404)
+            return False
+        if self.server.failures >= 8:
+            self.server.done.set()
+            self.reply("Restart the configuration panel",403)
+            return False
+        expected = "Basic " + base64.b64encode(("stremio:"+self.server.pin).encode()).decode()
+        if not hmac.compare_digest(self.headers.get("Authorization","").encode(),expected.encode()):
+            if self.headers.get("Authorization"):
+                self.server.failures += 1
+            self.reply("Sign in with stremio and the receiver pairing code.",401,True)
+            return False
+        self.server.failures = 0
+        return True
+
+    def do_GET(self):
+        if self.authorize():
+            self.reply(page(self.server.csrf))
+
+    def do_POST(self):
+        if not self.authorize():
+            return
+        origin=self.headers.get("Origin")
+        if (origin != "http://"+self.headers.get("Host") or
+                self.headers.get("Content-Type","").split(";")[0]!="application/x-www-form-urlencoded"):
+            self.reply("Forbidden",403)
+            return
+        try:
+            n=int(self.headers.get("Content-Length","0"))
+            if not 0<n<=20000: raise ValueError()
+            values=parse_qs(self.rfile.read(n).decode(), keep_blank_values=True, max_num_fields=12)
+            if not hmac.compare_digest(values.get("csrf",[""])[0].encode(),self.server.csrf.encode()):
+                self.reply("Forbidden",403)
+                return
+            message=perform(values,self.server.csrf)
+        except (ValueError,TypeError,UnicodeError):
+            message=L("Invalid form.","Nieprawidłowy formularz.")
+        except client.Problem as exc:
+            message=str(exc)
+        except OSError:
+            message=L("Could not save setting.","Nie można zapisać ustawienia.")
+        except Exception:
+            message=L("Operation failed.","Operacja nie powiodła się.")
+        self.reply(page(self.server.csrf,message))
+
+
+def perform(values,csrf):
+    def val(name):
+        return values.get(name,[""])[0]
+    action=val("action")
+    if action=="language":
+        i18n.set_language(val("value"))
+    elif action in ("audio","subtitles"):
+        preferences.set_value(action,val("value"))
+    elif action=="player":
+        preferences.set_player(val("value"))
+    elif action=="token":
+        key=val("value").strip()
+        if not key or len(key)>512 or not key.isascii() or not all(c.isalnum() or c in "._~-" for c in key):
+            raise ValueError()
+        torrentio.save(client.KEY,key)
+        # Replacing a key never silently enables transmission to Torrentio.
+        torrentio.activate(False)
+    elif action=="rd_on":
+        if val("confirm")!="yes": raise ValueError()
+        torrentio.activate(True)
+    elif action=="rd_off":
+        torrentio.activate(False)
+    elif action=="rd_test":
+        result=torrentio.test_account()
+        return L("Real-Debrid account: ","Konto Real-Debrid: ")+str(result.get("type","?"))
+    elif action in ("add","test_manifest","torrentio"):
+        if val("confirm")!="yes": raise ValueError()
+        url={"test_manifest":TEST_MANIFEST,"torrentio":TORRENTIO}.get(action,val("value"))
+        addons.add(addons.inspect(url))
+    elif action in ("toggle","remove","test"):
+        rows=addons.entries()
+        # Browser only receives an opaque digest of each configured URL.
+        row=next((r for r in rows if hmac.compare_digest(ref(r,csrf),val("value"))),None)
+        if row is None: raise ValueError()
+        if action=="test":
+            addons.inspect(row["url"])
+            return L("Add-on connection OK.","Połączenie z dodatkiem OK.")
+        addons.change(row["url"],action)
+    elif action=="update":
+        result=updater.check()
+        return L("New version: ","Nowa wersja: ")+result[0] if result else L("No update available.","Brak aktualizacji.")
+    else:
+        raise ValueError()
+    return L("Saved.","Zapisano.")
+
+
+def ref(row,csrf):
+    # Stable only for the lifetime of the panel; no credential in HTML.
+    import hashlib
+    return hmac.new(csrf.encode(),row["url"].encode(),hashlib.sha256).hexdigest()
+
+
+def page(csrf,message=""):
+    def form(action,body):
+        return '<form method="post" action="/"><input type="hidden" name="csrf" value="%s"><input type="hidden" name="action" value="%s">%s</form>'%(esc(csrf),esc(action),body)
+    def button(text):
+        return '<button type="submit">'+esc(text)+'</button>'
+    def hidden(value):
+        return '<input type="hidden" name="value" value="'+esc(value)+'">'
+    def confirm(text):
+        return '<label class="check"><input type="checkbox" name="confirm" value="yes" required> '+esc(text)+'</label>'
+    def select(action,rows,selected):
+        opts="".join('<option value="%s"%s>%s</option>'%(esc(value)," selected" if value==selected else "",esc(label)) for label,value in rows)
+        return form(action,'<select name="value" aria-label="'+esc(action)+'">'+opts+'</select>'+button(L("Save","Zapisz")))
+    language = select("language",[("English","en"),("Polski","pl")],i18n.language())
+    prefs = "".join('<div class="setting"><strong>'+esc(title)+'</strong>'+select(kind,preferences.choices(kind),preferences.get(kind))+'</div>' for kind,title in (("subtitles",L("Subtitles","Napisy")),("audio",L("Preferred audio","Preferowane audio"))))
+    modes=select("player",[(str(v),str(v)) for v in (4097,5001,5002)],str(preferences.player()))
+    rd = form("token",'<label>'+esc(L("Replace RD token","Zmień token RD"))+'<input autocomplete="new-password" type="password" name="value" required maxlength="512"></label>'+button(L("Save token","Zapisz token")))
+    rd += form("rd_off",button(L("Disconnect","Odłącz"))) if torrentio.enabled() else form("rd_on",confirm(L("I trust Torrentio with my RD token.","Ufam Torrentio i zezwalam na użycie tokena RD."))+button(L("Connect","Połącz")))
+    rd += form("rd_test",button(L("Test RD","Test RD"))) if torrentio.enabled() else ""
+    rows=""
+    for index,row in enumerate(addons.entries(),1):
+        rows+='<div class="provider"><div><strong>%s. %s</strong><small>%s</small></div><div class="actions">%s%s%s</div></div>'%(
+            index,esc(row["name"]),esc(L("Enabled","Włączony") if row.get("enabled") else L("Disabled","Wyłączony")),
+            form("test",hidden(ref(row,csrf))+button(L("Test","Test"))),
+            form("toggle",hidden(ref(row,csrf))+button(L("Disable","Wyłącz") if row.get("enabled") else L("Enable","Włącz"))),
+            form("remove",hidden(ref(row,csrf))+button(L("Remove","Usuń"))))
+    trust=L("I trust this add-on and authorize requests to it.","Ufam temu dodatkowi i zezwalam na połączenia.")
+    add=form("add",'<label>'+esc(L("Manifest URL","Adres manifestu"))+'<input name="value" type="password" autocomplete="off" placeholder="https://…/manifest.json" maxlength="8192" required></label>'+confirm(trust)+button(L("Add manifest","Dodaj manifest")))
+    add+=form("test_manifest",confirm(trust)+button(L("Add test manifest","Dodaj manifest testowy")))
+    add+=form("torrentio",confirm(trust)+button(L("Add Torrentio without account","Dodaj Torrentio bez konta")))
+    return """<!doctype html><html lang="%s"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>StremioPL</title>
+<style>body{margin:0;background:#101827;color:#eef3f8;font:16px system-ui,sans-serif}main{max-width:920px;margin:auto;padding:28px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}h1{color:#79e4c4;margin:0;font-size:28px}h2{font-size:20px;margin-top:0}section{background:#1b2638;border:1px solid #334259;border-radius:12px;padding:20px;margin:14px 0}form,.provider,.setting{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}.provider,.setting{justify-content:space-between;border-top:1px solid #334259;padding:12px 0}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions form{margin:0}input,select,button{font:inherit;border:1px solid #476078;border-radius:6px;padding:10px;background:#101827;color:#eef3f8}button{background:#166346;cursor:pointer}label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}small{display:block;color:#a8bed0}p{line-height:1.55}.notice{border-left:4px solid #79e4c4;padding:12px;background:#1d3c3b}@media(max-width:600px){main{padding:14px}input:not([type=checkbox]){max-width:100%%;box-sizing:border-box}}</style>
+<main><header><h1>StremioPL</h1><span>v%s</span></header>%s<section><h2>%s</h2>%s%s%s</section><section><h2>Real-Debrid</h2><p>%s</p>%s</section><section><h2>%s</h2>%s%s<p>%s</p></section><section><h2>%s</h2>%s</section><p>%s</p></main></html>"""%(
+      esc(i18n.language()),esc(VERSION),'<p role="status" class="notice">'+esc(message)+'</p>' if message else "",
+      esc(L("Preferences","Preferencje")),language,prefs,modes,
+      esc(L("Connected","Połączony") if torrentio.enabled() else L("Disconnected","Odłączony")),rd,
+      esc(L("Stremio add-ons","Dodatki Stremio")),rows,add,
+      esc(L("Torrent-only sources need a separate streaming engine; this panel does not install one.","Źródła torrentowe wymagają oddzielnego silnika; panel go nie instaluje.")),
+      esc(L("Diagnostics","Diagnostyka")),form("update",button(L("Check for updates","Sprawdź aktualizacje"))),
+      esc(L("Local SSH tunnel only. Session expires after 15 minutes. Reopen the TV plugin to refresh settings.","Tylko tunel SSH. Sesja wygasa po 15 minutach. Otwórz ponownie wtyczkę na TV, aby odświeżyć ustawienia.")))

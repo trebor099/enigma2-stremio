@@ -83,7 +83,7 @@ with TemporaryDirectory() as d, patch.object(pref, "PATH", d+"/media.json"), \
     browser.choose("settings")
     assert {"audio_language","subtitle_language","addons"} <= {r[1] for r in browser.rows}
     browser.choose("addons")
-    assert len(browser.rows) == 2
+    assert len(browser.rows) == 3
     browser.sources("tt123")
     assert browser.action == browser.provider_sources
     with patch.object(addons, "sources", return_value=result):

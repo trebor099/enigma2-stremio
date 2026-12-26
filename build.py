@@ -13,7 +13,7 @@ major, minor, patch = (int(part) for part in VERSION.split("."))
 assert all(0 <= part < 1000 for part in (major, minor, patch))
 RELEASE_MTIME = 1700000000 + major * 1000000 + minor * 1000 + patch
 FILES = ("__init__.py", "client.py", "player.py", "plugin.py", "resume.py",
-         "subs.py", "preferences.py", "addons.py", "i18n.py", "pl.py", "torrentio.py", "ui.py", "updater.py", "version.py", "test.mkv", "test.mp4")
+         "subs.py", "preferences.py", "addons.py", "i18n.py", "pl.py", "torrentio.py", "ui.py", "updater.py", "webconfig.py", "version.py", "test.mkv", "test.mp4")
 PREFIX = "usr/lib/enigma2/python/Plugins/Extensions/StremioPL/"
 CONTROL = f"""Package: enigma2-plugin-extensions-stremiopl
 Version: {VERSION}
@@ -21,7 +21,7 @@ Architecture: all
 Section: multimedia
 Priority: optional
 Maintainer: Stremio PL local build
-Depends: enigma2, python3-core, python3-json, python3-twisted-core, python3-netclient, python3-crypt, python3-compression, ca-certificates
+Depends: enigma2, python3-core, python3-json, python3-twisted-core, python3-netclient, python3-netserver, python3-crypt, python3-compression, ca-certificates
 Recommends: enigma2-plugin-systemplugins-serviceapp, gstplayer, exteplayer3
 Description: English and Polish Stremio catalogue and Real-Debrid client for Enigma2
 """
