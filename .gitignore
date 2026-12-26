@@ -1,0 +1,10 @@
+dist/
+__pycache__/
+*.pyc
+.DS_Store
+*.token
+*.log
+*.json
+*.filters
+*.enabled
+.env*

@@ -1,0 +1,233 @@
+import os, re, json, ssl
+import urllib.request as http
+from urllib.error import HTTPError
+from urllib.parse import urlencode, quote, urlsplit
+
+class CatalogRedirect(http.HTTPRedirectHandler):
+    max_redirections = 4
+    hosts = {"v3-cinemeta.strem.io", "cinemeta-catalogs.strem.io"}
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        allowed = self.hosts
+        if (req.get_method() != "GET" or req.has_header("Authorization")
+                or urlsplit(req.full_url).netloc not in allowed
+                or urlsplit(newurl).scheme != "https"
+                or urlsplit(newurl).netloc not in allowed):
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+
+CM = "https://v3-cinemeta.strem.io"
+TO = "https://torrentio.strem.fun"
+RD = "https://api.real-debrid.com/rest/1.0"
+KEY = "/etc/enigma2/stremiopl.token"
+
+class Problem(Exception):
+    pass
+
+import time
+from threading import Lock
+_rd_lock = Lock()
+_rd_until = 0.0
+_rd_failures = 0
+
+def remaining():
+    return max(0, int(_rd_until - time.monotonic() + 0.999999))
+
+def pause_rd(header):
+    global _rd_until, _rd_failures
+    _rd_failures = min(5, _rd_failures+1)
+    try:
+        seconds = int(header)
+        if seconds < 0: raise ValueError()
+    except (ValueError,TypeError):
+        try:
+            from email.utils import parsedate_to_datetime
+            seconds = int(parsedate_to_datetime(header).timestamp()-time.time())+1
+            if seconds < 1: raise ValueError()
+        except Exception:
+            seconds = 60 * 2**(_rd_failures-1)
+    _rd_until=time.monotonic()+max(1,seconds)
+    return remaining()
+
+def fetch(base, path, form=None):
+    global _rd_failures
+    if base != RD: return _request(base,path,form)
+    with _rd_lock:
+        wait=remaining()
+        if wait: raise Problem("Limit RD • spróbuj za %d s. Żądanie nie zostało wysłane."%wait)
+        result=_request(base,path,form)
+        _rd_failures=0
+        return result
+
+def _request(base, path, form=None):
+    headers = {"User-Agent":"StremioPL/0.4.3 (OpenPLi)"}
+    if base == RD:
+        try:
+            with open(KEY, encoding="ascii") as f:
+                if os.fstat(f.fileno()).st_mode & 0o077:
+                    raise Problem("Ustaw chmod 600 " + KEY)
+                key = f.read(512).strip()
+            if not key or not key.isprintable():
+                raise ValueError()
+        except (OSError,ValueError):
+            raise Problem("Sprawdź plik " + KEY)
+        headers["Authorization"] = "Bearer " + key
+    try:
+        data=urlencode(form).encode("ascii") if form is not None else None
+        req=http.Request(base+path,data=data,headers=headers)
+        opener=http.build_opener(CatalogRedirect(),http.HTTPSHandler(context=ssl.create_default_context()))
+        with opener.open(req,timeout=15) as response:
+            raw=response.read(8388609)
+            if len(raw)>8388608: raise Problem("Za duża odpowiedź serwera")
+            return json.loads(raw) if raw else {}
+    except HTTPError as e:
+        if e.code==202 and path.startswith("/torrents/selectFiles/"): return {}
+        if base==RD:
+            step=next((v for k,v in (
+                ("/user","Konto"),("/torrents/addMagnet","Dodawanie źródła"),
+                ("/torrents/info/","Stan pliku"),("/torrents/selectFiles/","Wybór pliku"),
+                ("/unrestrict/link","Link do odtwarzania")) if path.startswith(k)),"Real-Debrid")
+            try:
+                code=int(json.loads(e.read(8192)).get("error_code"))
+            except Exception:
+                code=None
+            finally:
+                e.close()
+            if e.code==429 or code==34:
+                seconds=pause_rd((e.headers or {}).get("Retry-After"))
+                raise Problem("%s • HTTP %d • RD %s • Limit zapytań. Spróbuj za %d s."%(step,e.code,code if code is not None else "?",seconds))
+            reasons={8:"Nieprawidłowy token",9:"Brak uprawnień",14:"Konto zablokowane",
+                22:"Niedozwolony adres IP",23:"Wyczerpany transfer",24:"Plik niedostępny",
+                25:"Usługa niedostępna",28:"Plik niedozwolony",34:"Za dużo zapytań",
+                35:"RD zablokował plik ze względu na prawa autorskie",36:"Osiągnięto limit użycia"}
+            reason=reasons.get(code,"Ograniczenie prawne" if e.code==451 else "Błąd usługi")
+            raise Problem("%s • HTTP %d • RD %s • %s"%(step,e.code,code if code is not None else "?",reason))
+        raise Problem("%s • HTTP %d"%(urlsplit(base).hostname,e.code))
+    except (OSError,ValueError):
+        raise Problem("Sprawdź sieć, certyfikaty i odpowiedź " + urlsplit(base).hostname)
+
+def titles(kind, query=""):
+    extra = "/search="+quote(query,safe="") if query else ""
+    items = fetch(CM,"/catalog/%s/top%s.json"%(kind,extra)).get("metas",[])
+    return [(str(m.get("name") or m["id"])+"  "+str(m.get("releaseInfo") or m.get("year") or ""),
+             m["id"],m) for m in items if re.fullmatch(r"tt[0-9]+",m.get("id",""))]
+
+def catalog(kind, query=""):
+    return [(name,mid) for name,mid,_ in titles(kind,query)]
+
+class PosterRedirect(CatalogRedirect):
+    hosts = {"images.metahub.space", "live.metahub.space"}
+
+def poster(mid):
+    if not re.fullmatch(r"tt[0-9]+",mid): raise ValueError()
+    opener=http.build_opener(PosterRedirect(),http.HTTPSHandler(context=ssl.create_default_context()))
+    url="https://images.metahub.space/poster/small/"+mid+"/img?format=jpeg"
+    req=http.Request(url,headers={"Accept":"image/jpeg"})
+    with opener.open(req,timeout=10) as r:
+        data=r.read(1048577)
+    if len(data)>1048576 or not data.startswith((bytes.fromhex("ffd8ff"),bytes.fromhex("89504e470d0a1a0a"))):
+        raise Problem("Brak plakatu")
+    return data
+
+def episodes(mid):
+    videos = fetch(CM,"/meta/series/"+mid+".json").get("meta",{}).get("videos",[])
+    rows=[]
+    for v in videos:
+        try: s,e=int(v["season"]),int(v["episode"])
+        except (KeyError,TypeError,ValueError): continue
+        rows.append((s,e,v.get("title") or v.get("name") or ""))
+    return [("S%02dE%02d  %s"%(s,e,n),"%s:%d:%d"%(mid,s,e)) for s,e,n in sorted(rows)]
+
+def streams(kind, mid):
+    items=fetch(TO,"/stream/%s/%s.json"%(kind,mid)).get("streams",[])
+    out=[]
+    for item in items:
+        h=item.get("infoHash","")
+        if not isinstance(h,str) or not re.fullmatch("[a-fA-F0-9]{40}",h): continue
+        label=" ".join(((item.get("name") or "")+" "+(item.get("title") or h)).split())
+        out.append((label,(h,item.get("fileIdx"))))
+    return sorted(out,key=lambda a: not re.search(r"🇵🇱|\b(PL|POL|Polish|lektor|dubbing)\b",a[0],re.I))
+
+def notify(stop,text):
+    if not stop.is_set() and hasattr(stop,"progress"): stop.progress(text)
+
+def status_text(info):
+    state=info.get("status")
+    labels={"magnet_conversion":"Pobieranie metadanych","waiting_files_selection":"Oczekiwanie na wybór pliku",
+            "queued":"W kolejce","downloading":"Pobieranie","downloaded":"Pobrano",
+            "compressing":"Pakowanie","uploading":"Wysyłanie"}
+    label=labels.get(state,"Sprawdzanie stanu")
+    percent=max(0,min(100,float(info.get("progress") or 0)))
+    speed=float(info.get("speed") or 0)/1048576
+    if state=="downloading":
+        label+="  %.1f%%  •  %.2f MiB/s  •  źródła: %s"%(percent,speed,info.get("seeders","?"))
+    return "RD • "+label
+
+def wait_info(tid, ready, stop, attempts=61):
+    for i in range(attempts):
+        if stop.is_set(): raise Problem("Anulowano")
+        info=fetch(RD,"/torrents/info/"+tid)
+        state=info.get("status")
+        if stop.is_set(): raise Problem("Anulowano")
+        notify(stop,status_text(info))
+        if state in ("error","virus","dead","magnet_error"):
+            raise Problem("Real-Debrid • "+state)
+        if ready(info): return info
+        if i+1<attempts and stop.wait(2 if i<6 else 5): raise Problem("Anulowano")
+    raise Problem(status_text(info)+" • Koniec oczekiwania. OK na pliku ponawia sprawdzenie.")
+
+def files(source,stop):
+    h,index=source
+    if stop.is_set(): raise Problem("Anulowano")
+    notify(stop,"RD • Dodaję źródło do konta…")
+    tid=fetch(RD,"/torrents/addMagnet",{"magnet":"magnet:?xt=urn:btih:"+h}).get("id","")
+    if not re.fullmatch("[a-zA-Z0-9_-]+",tid): raise Problem("Brak identyfikatora RD")
+    info=wait_info(tid,lambda x: x.get("files") and x.get("status")!="magnet_conversion",stop)
+    rows=[]
+    for i,f in enumerate(info["files"]):
+        name=f.get("path","").split("/")[-1]
+        if re.search(r"\.(mkv|mp4|avi|m4v|mov|ts|webm|m2ts)$",name,re.I):
+            rows.append((("★ " if i==index else "")+name,(tid,str(int(f["id"])))))
+    if not rows: raise Problem("RD nie zwrócił pliku wideo. Archiwa RAR nie są obsługiwane.")
+    return sorted(rows,key=lambda a:not a[0].startswith("★"))
+
+def resolve(pair,stop):
+    tid,fid=pair
+    if stop.is_set(): raise Problem("Anulowano")
+    notify(stop,"RD • Zlecam pobranie wybranego pliku…")
+    fetch(RD,"/torrents/selectFiles/"+tid,{"files":fid})
+    def ready(info):
+        if info.get("status")!="downloaded" or not info.get("links"): return False
+        selected=[str(f["id"]) for f in info["files"] if f.get("selected")==1]
+        if selected!=[fid] or len(info["links"])!=1:
+            raise Problem("RD zwrócił inny zestaw plików. Wybierz inne źródło.")
+        return True
+    info=wait_info(tid,ready,stop,attempts=181)
+    if stop.is_set(): raise Problem("Anulowano")
+    notify(stop,"RD • Pobrano. Pobieram adres odtwarzania…")
+    result=fetch(RD,"/unrestrict/link",{"link":info["links"][0]})
+    if str(result.get("filename","")).lower().endswith((".rar",".7z",".zip")):
+        raise Problem("RD zwrócił archiwum zamiast filmu. Odtwarzanie przerwane.")
+    url=result.get("download","")
+    u=urlsplit(url)
+    if u.scheme!="https" or not u.hostname or u.username or any(c.isspace() for c in url):
+        raise Problem("Brak poprawnego adresu HTTPS z RD")
+    return url
+
+def probe(url):
+    if urlsplit(url).scheme!="https":
+        return "Wymagany HTTPS"
+    req=http.Request(url,headers={"Range":"bytes=0-31","Accept-Encoding":"identity"})
+    try:
+        op=http.build_opener(CatalogRedirect(),http.HTTPSHandler(context=ssl.create_default_context()))
+        with op.open(req,timeout=12) as r:
+            part=r.read(32)
+            if part.startswith(bytes.fromhex("1a45dfa3")): fmt="EBML (MKV/WebM)"
+            elif part[4:8]==b"ftyp": fmt="MP4/MOV"
+            elif part.lstrip().startswith(b"<"): fmt="HTML/XML"
+            elif not part: fmt="pusto"
+            else: fmt="inny format"
+            return "HTTP %d • %s • %d B"%(r.status,fmt,len(part))
+    except HTTPError as e: return "HTTP %d"%e.code
+    except Exception as e: return "Połączenie: "+type(e).__name__

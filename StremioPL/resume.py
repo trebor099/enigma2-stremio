@@ -1,0 +1,87 @@
+"""Local bookmarks keyed only by IMDb ID and optional season/episode."""
+import json, os, re, time
+
+PATH="/etc/enigma2/stremiopl.resume.json"
+PTS=90000
+
+def valid(mid):
+    return isinstance(mid,str) and re.fullmatch(r"tt[0-9]+(?::[0-9]+:[0-9]+)?",mid)
+
+def clock(seconds):
+    return "%02d:%02d:%02d"%(seconds//3600,seconds//60%60,seconds%60)
+
+def read():
+    try:
+        with open(PATH, encoding="utf-8") as f: data=json.load(f)
+        return {k:v for k,v in data.items() if valid(k) and type(v)==int and 10<=v<604800}
+    except (OSError,ValueError,AttributeError): return {}
+
+def save(mid,seconds):
+    if not valid(mid): return
+    data=read()
+    if data.get(mid,0)==seconds: return
+    data.pop(mid,None)
+    if seconds>=10: data[mid]=seconds
+    tmp=PATH+"."+os.urandom(6).hex()
+    try:
+        with os.fdopen(os.open(tmp,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600),"w") as f:
+            json.dump(dict(list(data.items())[-300:]),f)
+        os.replace(tmp,PATH)
+    finally:
+        try: os.unlink(tmp)
+        except FileNotFoundError: pass
+
+class Bookmark:
+    def __init__(self,mid,target=0):
+        self.mid=mid
+        self.pending=target
+        self.position=0
+        self.duration=0
+        self.started=self.written=time.monotonic()
+        self.attempts=0
+        self.retry=0
+        self.failed=False
+        self.last_error=False
+
+    def observe(self,session,closing=False):
+        if not valid(self.mid) or self.failed: return
+        now=time.monotonic()
+        if self.pending and now-self.started>=30:
+            self.failed=True
+            return "Nie udało się przewinąć. Zachowano poprzednią pozycję."
+        try:
+            srv=session.nav.getCurrentService()
+            seek=srv and srv.seek()
+            if not seek: return
+            err,pos=seek.getPlayPosition()
+            if err or not isinstance(pos,int) or not 0<=pos<604800*PTS: return
+            seconds=pos//PTS
+            try:
+                error,length=seek.getLength()
+                if not error and 0<length<604800*PTS: self.duration=length//PTS
+            except Exception: pass
+            if self.pending:
+                if closing: return
+                if self.attempts and abs(seconds-self.pending)<=6:
+                    self.pending=0
+                else:
+                    if now>=self.retry and self.attempts<3 and (seconds>0 or self.duration):
+                        self.retry=now+7
+                        self.attempts+=1
+                        seek.seekTo(self.pending*PTS)
+                    return
+            if seconds or not self.position: self.position=seconds
+            if not closing and self.position>=10 and now-self.written>=60:
+                self.written=now
+                self.commit()
+        except Exception: return
+
+    def commit(self,reason=""):
+        if not valid(self.mid) or self.pending or self.failed: return
+        finished=(self.duration and self.position>=self.duration-5 and self.position>0)
+        if reason=="EOF" and not self.duration and self.position>=10: finished=True
+        if not finished and self.position<10: return
+        try:
+            save(self.mid,0 if finished else self.position)
+            self.last_error=False
+        except OSError: self.last_error=True
