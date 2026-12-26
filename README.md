@@ -4,7 +4,6 @@
 
 Stremio PL is an independent Enigma2 plugin for browsing movies and series and playing supported Real-Debrid streams through Torrentio. It is not affiliated with Stremio, Torrentio, or Real-Debrid.
 
-**Status:** experimental. OpenPLi 10 on the Octagon SF8008 has been used during development. OpenATV compatibility is unverified on hardware. Features may depend on the receiver, image, installed players and media codecs.
 
 ## Features
 
