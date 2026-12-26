@@ -115,6 +115,10 @@ with TemporaryDirectory() as d, patch.object(torrentio,"ROOT",d+"/rd"), \
         browser=ui.Browser(MagicMock())
         browser["items"].getSelectedIndex.return_value=0
         browser.home()
+        assert browser.title_text == "Stremio PL"
+        with patch.object(torrentio,"enabled",return_value=True):
+            browser.home()
+            assert browser.title_text == "Stremio PL"
         browser.choose("settings")
         browser.run=MagicMock()
         browser.choose("test")

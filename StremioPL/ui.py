@@ -67,8 +67,7 @@ class Browser(Screen):
         self.onLayoutFinish.append(self.home)
 
     def home(self):
-        mode=tr('Torrentio RD connected') if rdaddon.enabled() else tr('Torrentio RD disconnected')
-        self.show_page("Stremio PL   /   "+mode,[
+        self.show_page("Stremio PL",[
             (tr('Movies'),"movie"),(tr('Series'),"series"),(tr('Search movies…'),"?movie"),
             (tr('Search series…'),"?series"),(tr('Settings'),"settings")],self.choose)
 
