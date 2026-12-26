@@ -6,11 +6,36 @@
 
 Potrzebujesz OpenPLi 10 z Pythonem 3, dostępu SSH i adresu IP dekodera. Adres sprawdzisz w ustawieniach sieci Enigma2. Przed zmianami wykonaj kopię ustawień dekodera. Jeśli aktualizujesz wtyczkę, zamknij ją. Konfiguracja w katalogu `/etc/enigma2` pozostanie na miejscu.
 
-**Na komputerze** pobierz na komputer  `StremioPL_0.4.6_all.ipk` i wgraj pakiet na dekoder do katalogu /tmp.
+## 2. Instalacja lub aktualizacja bezpośrednio z GitHuba przez SSH
 
-opkg update
-opkg install /tmp/StremioPL_0.4.6_all.ipk
-opkg list-installed | grep '^enigma2-plugin-extensions-stremiopl '
+Na komputerze połącz się z dekoderem, zastępując ADRES_IP jego rzeczywistym adresem.
+
+```sh
+ssh root@ADRES_IP
+```
+
+Wklej poniższy blok w sesji SSH dekodera. Polecenia pobiorą pakiet i sumę kontrolną przez HTTPS, sprawdzą integralność pliku i zainstalują go przez opkg.
+
+```sh
+(
+  version=0.4.6
+  base="https://github.com/trebor099/enigma2-stremio/releases/download/v$version"
+  package="StremioPL_${version}_all.ipk"
+  dir=$(mktemp -d /tmp/stremiopl.XXXXXX) || exit 1
+  trap 'rm -rf "$dir"' EXIT
+  cd "$dir" || exit 1
+  wget -O "$package" "$base/$package" &&
+  wget -O SHA256SUMS "$base/SHA256SUMS" &&
+  sha256sum -c SHA256SUMS &&
+  opkg update &&
+  opkg install "./$package" &&
+  opkg list-installed | grep '^enigma2-plugin-extensions-stremiopl '
+)
+```
+
+Ten sam zestaw poleceń służy do pierwszej instalacji i aktualizacji starszej wersji. W przypadku kolejnego wydania zmień wartość version na numer z [Releases](https://github.com/trebor099/enigma2-stremio/releases). Nie trzeba odinstalowywać poprzedniej wersji. Ustawienia, token i zapisane pozycje odtwarzania pozostają w /etc/enigma2.
+
+Jeżeli weryfikacja sumy kontrolnej się nie powiedzie, instalacja się nie rozpocznie. Jeśli brakuje sha256sum, doinstaluj odpowiednie narzędzie z feedu swojego systemu.
 
 ### Dodatkowe odtwarzacze
 

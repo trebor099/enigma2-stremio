@@ -6,15 +6,36 @@ A Python 3 Enigma2 image with opkg, the Python JSON and Twisted core packages, i
 
 Use the blue button to switch modes. Service mode 4097 uses the image's streaming player. Modes 5001 and 5002 depend on a working ServiceApp and compatible external players. Available modes and supported audio/video codecs vary by image and receiver.
 
-## Install
+## Install or update directly from GitHub over SSH
 
-Transfer the IPK to the receiver's /tmp directory, then run in an SSH session connected to the receiver.
+Connect to the receiver as root (replace RECEIVER_IP with its IP address).
 
 ```sh
-opkg install /tmp/StremioPL_0.4.6_all.ipk
+ssh root@RECEIVER_IP
 ```
 
-Restart the Enigma2 graphical interface. Open the plugin menu and start Stremio PL.
+Close the plugin before updating. Paste the following block into the receiver's SSH session. It downloads the selected release and checksum over HTTPS, verifies the package and installs it using opkg. No separate file transfer is needed.
+
+```sh
+(
+  version=0.4.6
+  base="https://github.com/trebor099/enigma2-stremio/releases/download/v$version"
+  package="StremioPL_${version}_all.ipk"
+  dir=$(mktemp -d /tmp/stremiopl.XXXXXX) || exit 1
+  trap 'rm -rf "$dir"' EXIT
+  cd "$dir" || exit 1
+  wget -O "$package" "$base/$package" &&
+  wget -O SHA256SUMS "$base/SHA256SUMS" &&
+  sha256sum -c SHA256SUMS &&
+  opkg update &&
+  opkg install "./$package" &&
+  opkg list-installed | grep '^enigma2-plugin-extensions-stremiopl '
+)
+```
+
+The same block installs the plugin for the first time or updates an older version. For a future release, change the version number to the one listed in [Releases](https://github.com/trebor099/enigma2-stremio/releases). The current release is a pre-release, so the version is explicit. Do not remove the old package first. Settings, token and resume data are stored separately under /etc/enigma2.
+
+If checksum verification fails, the block stops before installation. If sha256sum is missing, install the appropriate checksum utility for your image before continuing. Restart the Enigma2 graphical interface after recordings have finished. Open Stremio PL from the plugin menu.
 
 ## Language and account
 
