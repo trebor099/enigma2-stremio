@@ -20,7 +20,7 @@ Close the plugin before updating. Paste the following block into the receiver's 
 
 ```sh
 (
-  version=0.4.7
+  version=0.4.8
   base="https://github.com/trebor099/enigma2-stremio/releases/download/v$version"
   package="StremioPL_${version}_all.ipk"
   dir=$(mktemp -d /tmp/stremiopl.XXXXXX) || exit 1

@@ -1,8 +1,8 @@
-# Stremio PL 0.4.7 • instalacja i obsługa
+# Stremio PL 0.4.8 • instalacja i obsługa
 
 [English](INSTALL.md) | **Polski**
 
-[Strona projektu](README.md) · [Wydanie v0.4.7](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.4.7)
+[Strona projektu](README.md) · [Wydanie v0.4.8](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.4.8)
 
 ## 1. Przygotowanie dekodera
 
@@ -20,7 +20,7 @@ Wklej poniższy blok w sesji SSH dekodera. Polecenia pobiorą pakiet i sumę kon
 
 ```sh
 (
-  version=0.4.7
+  version=0.4.8
   base="https://github.com/trebor099/enigma2-stremio/releases/download/v$version"
   package="StremioPL_${version}_all.ipk"
   dir=$(mktemp -d /tmp/stremiopl.XXXXXX) || exit 1

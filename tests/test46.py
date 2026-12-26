@@ -12,22 +12,25 @@ def release(tag, prerelease=False):
                         "browser_download_url": updater.DOWNLOAD + tag + "/" + name}
                        for name in (package, "SHA256SUMS")]}
 
-old = release("v0.4.6")
-new = release("v0.4.8", True)
-newer = release("v0.4.10")
+installed = updater.version_tuple(VERSION)
+next_tag = "v%d.%d.%d" % (installed[0], installed[1], installed[2] + 1)
+higher_tag = "v%d.%d.%d" % (installed[0], installed[1], installed[2] + 3)
+old = release("v" + VERSION)
+new = release(next_tag, True)
+newer = release(higher_tag)
 invalid = release("v9.0.0")
 invalid["assets"][0]["browser_download_url"] = "https://example.com/file"
 draft = release("v10.0.0")
 draft["draft"] = True
-assert updater.select_release([old, new, newer, invalid, draft]) == ("v0.4.10", False)
-assert updater.select_release([old, new]) == ("v0.4.8", True)
+assert updater.select_release([old, new, newer, invalid, draft]) == (higher_tag, False)
+assert updater.select_release([old, new]) == (next_tag, True)
 assert updater.select_release([old]) is None
 assert not updater.allowed("https://github.com.example.com/file")
 assert not updater.allowed("http://github.com/file")
 assert updater.allowed("https://release-assets.githubusercontent.com/file")
 
 payload = b"synthetic package"
-checksum = (hashlib.sha256(payload).hexdigest() + "  StremioPL_0.4.8_all.ipk\n").encode()
+checksum = (hashlib.sha256(payload).hexdigest() + "  StremioPL_" + next_tag[1:] + "_all.ipk\n").encode()
 with patch.object(updater.shutil, "which", return_value="/usr/bin/opkg"), \
      patch.object(updater, "fetch", side_effect=[checksum, payload]), \
      patch.object(updater.subprocess, "run") as process:
@@ -37,7 +40,7 @@ with patch.object(updater.shutil, "which", return_value="/usr/bin/opkg"), \
         process.path = args[2]
         return MagicMock(returncode=0)
     process.side_effect = inspected
-    updater.install("v0.4.8", MagicMock())
+    updater.install(next_tag, MagicMock())
     assert not Path(process.path).exists()
     assert updater.pending_restart
     updater.pending_restart = False
@@ -46,7 +49,7 @@ with patch.object(updater.shutil, "which", return_value="/usr/bin/opkg"), \
      patch.object(updater, "fetch", side_effect=[checksum, b"corrupted"]), \
      patch.object(updater.subprocess, "run") as process:
     try:
-        updater.install("v0.4.8", MagicMock())
+        updater.install(next_tag, MagicMock())
         assert False
     except updater.Problem as error:
         assert "checksum mismatch" in str(error)
@@ -56,7 +59,7 @@ with patch.object(updater.shutil, "which", return_value="/usr/bin/opkg"), \
      patch.object(updater, "fetch", side_effect=[checksum, payload]), \
      patch.object(updater.subprocess, "run", return_value=MagicMock(returncode=1)):
     try:
-        updater.install("v0.4.8", MagicMock())
+        updater.install(next_tag, MagicMock())
         assert False
     except updater.Problem:
         assert not updater.pending_restart

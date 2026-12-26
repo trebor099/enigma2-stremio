@@ -17,7 +17,7 @@ Stremio PL is an independent Enigma2 plugin for browsing movies and series and p
 
 ## Installation
 
-Install or update directly on the receiver over SSH using the commands in [INSTALL.md](INSTALL.md). The procedure downloads the [0.4.7 test package](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.4.7), checks SHA-256 and installs it with opkg. You can also build from source with `python3 build.py`.
+Install or update directly on the receiver over SSH using the commands in [INSTALL.md](INSTALL.md). The procedure downloads the [0.4.8 test package](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.4.8), checks SHA-256 and installs it with opkg. You can also build from source with `python3 build.py`.
 
 [Polish installation guide](INSTRUKCJA.md)
 
