@@ -212,3 +212,5 @@ PL.update({
     "Update installed. Restart Enigma2 from the power menu after recordings finish.": "Zainstalowano aktualizację. Po zakończeniu nagrań zrestartuj Enigmę2 z menu zasilania.",
     "Update in progress. Do not disconnect power.": "Trwa aktualizacja. Nie odłączaj zasilania.",
 })
+
+PL["Refreshing package list…"] = "Odświeżanie listy pakietów…"

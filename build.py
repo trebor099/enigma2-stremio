@@ -16,7 +16,8 @@ Architecture: all
 Section: multimedia
 Priority: optional
 Maintainer: Stremio PL local build
-Depends: enigma2, python3-core, python3-json, python3-twisted-core
+Depends: enigma2, python3-core, python3-json, python3-twisted-core, python3-netclient, python3-crypt, python3-compression, ca-certificates
+Recommends: enigma2-plugin-systemplugins-serviceapp, gstplayer, exteplayer3
 Description: English and Polish Stremio catalogue and Real-Debrid client for Enigma2
 """
 

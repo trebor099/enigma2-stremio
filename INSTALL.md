@@ -6,6 +6,8 @@
 
 A Python 3 Enigma2 image with opkg, the Python JSON and Twisted core packages, internet access, and a Real-Debrid account for RD streams are required. Local playback tests work without an account or internet access. OpenPLi 10 has been used in development. OpenATV has not yet been verified on a receiver, so installation and playback cannot be guaranteed there.
 
+The IPK declares required Python packages, TLS certificates and Twisted as dependencies. opkg checks installed packages and resolves missing dependencies from the receiver's configured feeds. ServiceApp, GstPlayer and ExtePlayer3 are recommended packages. opkg normally installs these when available and recommendations are enabled. Missing optional players do not prevent installation. A newer version of an already-installed component is not required by the plugin. No third-party feed is added.
+
 Use the blue button to switch modes. Service mode 4097 uses the image's streaming player. Modes 5001 and 5002 depend on a working ServiceApp and compatible external players. Available modes and supported audio/video codecs vary by image and receiver.
 
 ## Install or update directly from GitHub over SSH
@@ -20,7 +22,7 @@ Close the plugin before updating. Paste the following block into the receiver's 
 
 ```sh
 (
-  version=0.4.8
+  version=0.4.9
   base="https://github.com/trebor099/enigma2-stremio/releases/download/v$version"
   package="StremioPL_${version}_all.ipk"
   dir=$(mktemp -d /tmp/stremiopl.XXXXXX) || exit 1
@@ -41,7 +43,7 @@ If checksum verification fails, the block stops before installation. If sha256su
 
 ## Update from the plugin menu
 
-Starting with version 0.4.7, open **Settings → Check for updates**. The current version is shown next to the option. The plugin checks published releases, including newer test releases that are explicitly labelled, and asks for confirmation before downloading and installing. It checks the SHA-256 checksum first. Keep power connected during installation. Once installation succeeds, restart the graphical interface from the receiver's power menu after ongoing recordings finish. Account and language settings remain on the receiver.
+Starting with version 0.4.7, open **Settings → Check for updates**. The current version is shown next to the option. The plugin checks published releases, including newer test releases that are explicitly labelled, and asks for confirmation before downloading and installing. It checks the SHA-256 checksum first. Starting with 0.4.9, the updater also attempts to refresh the package lists before installation. Keep power connected during installation. Once installation succeeds, restart the graphical interface from the receiver's power menu after ongoing recordings finish. Account and language settings remain on the receiver.
 
 ## Language and account
 

@@ -35,12 +35,16 @@ with patch.object(updater.shutil, "which", return_value="/usr/bin/opkg"), \
      patch.object(updater, "fetch", side_effect=[checksum, payload]), \
      patch.object(updater.subprocess, "run") as process:
     def inspected(args, **kwargs):
+        if args == ["/usr/bin/opkg", "update"]:
+            return MagicMock(returncode=1)  # Cached package lists can still work.
         assert args[:2] == ["/usr/bin/opkg", "install"]
         assert Path(args[2]).read_bytes() == payload
         process.path = args[2]
         return MagicMock(returncode=0)
     process.side_effect = inspected
     updater.install(next_tag, MagicMock())
+    assert process.call_args_list[0].args[0] == ["/usr/bin/opkg", "update"]
+    assert process.call_count == 2
     assert not Path(process.path).exists()
     assert updater.pending_restart
     updater.pending_restart = False

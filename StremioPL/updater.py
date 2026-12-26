@@ -127,6 +127,11 @@ def install(tag, progress):
         with tempfile.TemporaryDirectory(prefix="stremiopl-update-") as directory:
             path = Path(directory) / package
             path.write_bytes(payload)
+            progress(tr("Refreshing package list…"))
+            # An unavailable feed must not prevent installing a package whose
+            # dependencies are already present or available in the cached index.
+            subprocess.run([opkg, "update"], stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, check=False)
             progress(tr("Installing update. Please wait…"))
             result = subprocess.run([opkg, "install", str(path)], stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT, check=False)

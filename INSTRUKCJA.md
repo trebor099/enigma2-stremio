@@ -1,8 +1,8 @@
-# Stremio PL 0.4.8 • instalacja i obsługa
+# Stremio PL 0.4.9 • instalacja i obsługa
 
 [English](INSTALL.md) | **Polski**
 
-[Strona projektu](README.md) · [Wydanie v0.4.8](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.4.8)
+[Strona projektu](README.md) · [Wydanie v0.4.9](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.4.9)
 
 ## 1. Przygotowanie dekodera
 
@@ -20,7 +20,7 @@ Wklej poniższy blok w sesji SSH dekodera. Polecenia pobiorą pakiet i sumę kon
 
 ```sh
 (
-  version=0.4.8
+  version=0.4.9
   base="https://github.com/trebor099/enigma2-stremio/releases/download/v$version"
   package="StremioPL_${version}_all.ipk"
   dir=$(mktemp -d /tmp/stremiopl.XXXXXX) || exit 1
@@ -41,6 +41,8 @@ Jeżeli weryfikacja sumy kontrolnej się nie powiedzie, instalacja się nie rozp
 
 ### Dodatkowe odtwarzacze
 
+Pakiet IPK deklaruje wymagane biblioteki Pythona, certyfikaty TLS oraz Twisted jako zależności. Podczas instalacji opkg sprawdza pakiety i doinstalowuje brakujące z feedów systemu. ServiceApp, GstPlayer i ExtePlayer3 są pakietami zalecanymi, instalowanymi domyślnie, jeżeli są dostępne i system obsługuje zalecenia. Ich brak nie blokuje instalacji podstawowej wtyczki. Nie dodajemy zewnętrznych feedów.
+
 4097 to tryb domyślny. Przed testem 5001 lub 5002 sprawdź, czy obraz oferuje ServiceApp i odpowiedni odtwarzacz.
 
 ```sh
@@ -58,7 +60,7 @@ Po instalacji i po zakończeniu nagrań wybierz w menu zasilania **Restart inter
 
 ### Aktualizacja pilotem z poziomu wtyczki
 
-Od wersji 0.4.7 wybierz **Ustawienia → Sprawdź aktualizacje**. Wtyczka wyświetli aktualną wersję, sprawdzi wydania GitHuba i zapyta o zgodę na instalację nowszego wydania. Wersje testowe są wyraźnie oznaczone. Przed instalacją weryfikowana jest suma SHA-256. Podczas instalacji nie odłączaj zasilania. Po zakończeniu nagrań zrestartuj interfejs Enigma2 z menu zasilania. Ustawienia i token pozostają zapisane.
+Od wersji 0.4.7 wybierz **Ustawienia → Sprawdź aktualizacje**. Wtyczka wyświetli aktualną wersję, sprawdzi wydania GitHuba i zapyta o zgodę na instalację nowszego wydania. Wersje testowe są wyraźnie oznaczone. Przed instalacją weryfikowana jest suma SHA-256. Od wersji 0.4.9 mechanizm aktualizacji próbuje również odświeżyć listy pakietów. Podczas instalacji nie odłączaj zasilania. Po zakończeniu nagrań zrestartuj interfejs Enigma2 z menu zasilania. Ustawienia i token pozostają zapisane.
 
 ## 3. Konto Real-Debrid
 
