@@ -89,7 +89,7 @@ If checksum verification fails, the block stops before installation. If sha256su
 
 ## Update from the plugin menu
 
-Starting with version 0.4.7, open **Settings → Check for updates**. The current version is shown next to the option. The plugin checks published releases, including newer test releases that are explicitly labelled, and asks for confirmation before downloading and installing. It checks the SHA-256 checksum first. Starting with 0.4.9, the updater also attempts to refresh the package lists before installation. Keep power connected during installation. Once installation succeeds, restart the graphical interface from the receiver's power menu after ongoing recordings finish. Account and language settings remain on the receiver.
+Starting with version 0.4.7, open **Settings → Check for updates**. From version 0.4.10, the current version is shown in the top-right corner of the plugin screens. The update option itself has no version number. After a successful installation, the header shows the newly installed version and indicates that a restart is required. The plugin checks published releases, including newer test releases that are explicitly labelled, and asks for confirmation before downloading and installing. It checks the SHA-256 checksum first. Starting with 0.4.9, the updater also attempts to refresh the package lists before installation. Keep power connected during installation. Once installation succeeds, restart the graphical interface from the receiver's power menu after ongoing recordings finish. Account and language settings remain on the receiver.
 
 ## Language and account
 

@@ -57,3 +57,26 @@ with TemporaryDirectory() as directory:
             except updater.Problem:
                 pass
 print("Stale bytecode reproduced and fixed; package postinst and version verification OK")
+
+# Version display must be independent of the update menu label, across pages.
+with TemporaryDirectory() as directory, patch.object(i18n, "PATH", directory+"/language"):
+    for code, update_label, restart_label in [
+        ("en", "Check for updates", "Restart required"),
+        ("pl", "Sprawdź aktualizacje", "Wymagany restart"),
+    ]:
+        i18n.set_language(code)
+        screen = ui.Browser(MagicMock())
+        screen["items"].getSelectedIndex.return_value = 0
+        screen.home()
+        assert screen["version"].setText.call_args.args[0] == "v"+VERSION
+        screen.choose("settings")
+        assert next(row[0] for row in screen.rows if row[1] == "update") == update_label
+        assert screen["version"].setText.call_args.args[0] == "v"+VERSION
+        with patch.object(updater, "pending_restart", "0.4.11"):
+            screen.refresh_version()
+            assert screen["version"].setText.call_args.args[0] == "v0.4.11\n"+restart_label
+            screen.back()
+            assert screen["version"].setText.call_args.args[0] == "v0.4.11\n"+restart_label
+        screen.refresh_version()
+        assert screen["version"].setText.call_args.args[0] == "v"+VERSION
+print("Version header, localized update label and pending restart display OK")

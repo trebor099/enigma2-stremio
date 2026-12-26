@@ -173,4 +173,4 @@ def install(tag, progress):
             verify_installed(opkg, tag[1:])
     except OSError as exc:
         raise Problem(tr("Could not install the update.")) from exc
-    pending_restart = True
+    pending_restart = tag[1:]

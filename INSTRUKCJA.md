@@ -97,7 +97,7 @@ Po instalacji i po zakończeniu nagrań wybierz w menu zasilania **Restart inter
 
 ### Aktualizacja pilotem z poziomu wtyczki
 
-Od wersji 0.4.7 wybierz **Ustawienia → Sprawdź aktualizacje**. Wtyczka wyświetli aktualną wersję, sprawdzi wydania GitHuba i zapyta o zgodę na instalację nowszego wydania. Wersje testowe są wyraźnie oznaczone. Przed instalacją weryfikowana jest suma SHA-256. Od wersji 0.4.9 mechanizm aktualizacji próbuje również odświeżyć listy pakietów. Podczas instalacji nie odłączaj zasilania. Po zakończeniu nagrań zrestartuj interfejs Enigma2 z menu zasilania. Ustawienia i token pozostają zapisane.
+Od wersji 0.4.7 wybierz **Ustawienia → Sprawdź aktualizacje**. Od wersji 0.4.10 numer wersji jest widoczny w prawym górnym rogu ekranów wtyczki. Pozycja Sprawdź aktualizacje nie zawiera numeru wersji. Po jej wybraniu wtyczka sprawdzi wydania GitHuba i wyświetli aktualną oraz dostępną wersję lub informację o braku aktualizacji. Po udanej instalacji nagłówek pokaże nową wersję i informację o wymaganym restarcie. Wersje testowe są wyraźnie oznaczone. Przed instalacją weryfikowana jest suma SHA-256. Od wersji 0.4.9 mechanizm aktualizacji próbuje również odświeżyć listy pakietów. Podczas instalacji nie odłączaj zasilania. Po zakończeniu nagrań zrestartuj interfejs Enigma2 z menu zasilania. Ustawienia i token pozostają zapisane.
 
 ### Po aktualizacji nadal widać starą wersję
 

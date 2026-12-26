@@ -219,3 +219,8 @@ PL.update({
     "Package installation failed (opkg exit %d). See /tmp/stremiopl-update.log.": "Instalacja nie powiodła się (kod opkg %d). Zobacz /tmp/stremiopl-update.log.",
     "Installation could not be verified. Check /tmp/stremiopl-update.log.": "Nie udało się potwierdzić instalacji. Sprawdź /tmp/stremiopl-update.log.",
 })
+
+PL.update({
+    "Restart required": "Wymagany restart",
+    "Version %s installed. Restart Enigma2 after recordings finish.": "Zainstalowano wersję %s. Po zakończeniu nagrań zrestartuj Enigmę2.",
+})

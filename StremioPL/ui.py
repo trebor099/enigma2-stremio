@@ -18,7 +18,8 @@ from . import torrentio as rdaddon
 
 class Browser(Screen):
     skin = """<screen name="StremioPL" position="center,center" size="1080,610" title="Stremio PL" backgroundColor="#101827">
-        <widget name="heading" position="24,16" size="1030,48" font="Regular;30" foregroundColor="#79e4c4" transparent="1"/>
+        <widget name="heading" position="24,16" size="795,48" font="Regular;30" foregroundColor="#79e4c4" transparent="1"/>
+        <widget name="version" position="830,16" size="224,48" font="Regular;20" halign="right" valign="center" foregroundColor="#accbd9" transparent="1"/>
         <widget name="items" position="24,73" size="709,350" font="Regular;23" itemHeight="35" backgroundColor="#101827" foregroundColor="#eff3fa" backgroundColorSelected="#245975" scrollbarMode="showOnDemand"/>
         <widget name="detail" position="24,429" size="710,86" font="Regular;20" transparent="1"/>
         <widget name="poster" position="756,72" size="300,450" alphatest="blend"/>
@@ -46,6 +47,7 @@ class Browser(Screen):
         self.decoder.PictureData.get().append(self.decoded)
         self.onClose.append(self.end_covers)
         self["heading"]=Label("")
+        self["version"]=Label("")
         self["items"]=MenuList([],enableWrapAround=True)
         self["detail"]=Label("")
         self["help"]=Label("")
@@ -75,7 +77,7 @@ class Browser(Screen):
         self.show_page(tr('Settings'),[(switch,"switch"),
             (tr('Test Real-Debrid connection'),"test"),
             (tr('Local MKV and MP4 player test'),"localtest"),
-            (tr('Check for updates')+"  ("+VERSION+")","update"),
+            (tr('Check for updates'),"update"),
             (tr('Language: ')+language().upper(),"language")],self.choose)
 
     def search(self):
@@ -154,9 +156,14 @@ class Browser(Screen):
         self.cache.clear()
         self.finished()
 
+    def refresh_version(self):
+        installed = updater.pending_restart or VERSION
+        self["version"].setText("v"+installed + ("\n"+tr("Restart required") if updater.pending_restart else ""))
+
     def show_page(self,title,rows,action,pos=0):
         self.title_text,self.rows,self.action=title,rows,action
         self["heading"].setText(title[:62])
+        self.refresh_version()
         self["items"].setList([r[0] for r in rows])
         self["items"].moveToIndex(pos)
         self.detail()
@@ -312,6 +319,11 @@ class Browser(Screen):
     def check_update(self):
         from Screens.MessageBox import MessageBox
 
+        if updater.pending_restart:
+            self.session.open(MessageBox, tr("Version %s installed. Restart Enigma2 after recordings finish.") % updater.pending_restart,
+                              MessageBox.TYPE_INFO)
+            return
+
         def found(release):
             if release is None:
                 self.session.open(MessageBox, tr("You have the latest available version (%s).") % VERSION,
@@ -328,7 +340,8 @@ class Browser(Screen):
                 self.installing = True
 
                 def installed(result):
-                    self.session.open(MessageBox, tr("Update installed. Restart Enigma2 from the power menu after recordings finish."),
+                    self.refresh_version()
+                    self.session.open(MessageBox, tr("Version %s installed. Restart Enigma2 after recordings finish.") % tag[1:],
                                       MessageBox.TYPE_INFO)
 
                 self.run(lambda stop: updater.install(tag, stop.progress), installed)
