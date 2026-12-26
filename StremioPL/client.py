@@ -1,4 +1,5 @@
 from .i18n import tr
+from .version import VERSION
 import os, re, json, ssl
 import urllib.request as http
 from urllib.error import HTTPError
@@ -62,7 +63,7 @@ def fetch(base, path, form=None):
         return result
 
 def _request(base, path, form=None):
-    headers = {"User-Agent":"StremioPL/0.4.6 (Enigma2)"}
+    headers = {"User-Agent":"StremioPL/" + VERSION + " (Enigma2)"}
     if base == RD:
         try:
             with open(KEY, encoding="ascii") as f:

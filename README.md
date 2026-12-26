@@ -1,5 +1,7 @@
 # Stremio PL for Enigma2
 
+**English** | [Polski](README.pl.md)
+
 Stremio PL is an independent Enigma2 plugin for browsing movies and series and playing supported Real-Debrid streams through Torrentio. It is not affiliated with Stremio, Torrentio, or Real-Debrid.
 
 **Status:** experimental. OpenPLi 10 on the Octagon SF8008 has been used during development. OpenATV compatibility is unverified on hardware. Features may depend on the receiver, image, installed players and media codecs.
@@ -9,17 +11,18 @@ Stremio PL is an independent Enigma2 plugin for browsing movies and series and p
 - Browse and search movie and series catalogues and view available posters.
 - Connect or disconnect Torrentio RD in Settings and test a Real-Debrid account.
 - Switch the interface between Polish and English under Settings → Language (English by default).
+- Check and install newer releases from GitHub in Settings, using the remote control.
 - Test local MKV and MP4 playback, select a player mode and resume playback.
 - Select audio and subtitle tracks. Online subtitle search currently targets Polish subtitles.
 
 ## Installation
 
-Install or update directly on the receiver over SSH using the commands in [INSTALL.md](INSTALL.md). The procedure downloads the [0.4.6 test package](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.4.6), checks SHA-256 and installs it with opkg. You can also build from source with `python3 build.py`.
+Install or update directly on the receiver over SSH using the commands in [INSTALL.md](INSTALL.md). The procedure downloads the [0.4.7 test package](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.4.7), checks SHA-256 and installs it with opkg. You can also build from source with `python3 build.py`.
 
 [Polish installation guide](INSTRUKCJA.md)
 
 ## Development
 
-Read the [contribution guide](CONTRIBUTING.md) and run `sh test.sh`. Tests use simulated Enigma2 components and do not replace receiver testing.
+Read the [contribution guide](CONTRIBUTING.md) ([Polski](CONTRIBUTING.pl.md)) and run `sh test.sh`. Tests use simulated Enigma2 components and do not replace receiver testing.
 
 Use the plugin only with media you are authorized to access. Availability depends on external providers.

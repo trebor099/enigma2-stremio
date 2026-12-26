@@ -1,5 +1,6 @@
 """Film subtitles. No account data, no sharing headers with other APIs."""
 from .i18n import tr
+from .version import VERSION
 import json, os, re, ssl, gzip, io
 import urllib.request as http
 from urllib.parse import urlsplit
@@ -27,7 +28,7 @@ def read_limit(f):
 
 def get(url):
     if not allowed(url): raise Issue(tr('Unsupported subtitle URL.'))
-    req=http.Request(url,headers={"User-Agent":"StremioPL/0.4.6 (Enigma2)"})
+    req=http.Request(url,headers={"User-Agent":"StremioPL/" + VERSION + " (Enigma2)"})
     op=http.build_opener(SafeRedirect(),http.HTTPSHandler(context=ssl.create_default_context()))
     try:
         with op.open(req,timeout=12) as r: b=read_limit(r)

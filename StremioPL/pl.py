@@ -188,3 +188,27 @@ PL = {'  %.1f%%  •  %.2f MiB/s  •  seeds: %s': '  %.1f%%  •  %.2f MiB/s  �
  'no data': 'brak danych',
  'other format': 'inny format',
  '• receiver token unchanged.': '• token dekodera bez zmian.'}
+
+
+PL.update({
+    "Check for updates": "Sprawdź aktualizacje",
+    "Unexpected update download address.": "Nieoczekiwany adres pobierania aktualizacji.",
+    "Update response is too large.": "Odpowiedź aktualizacji jest za duża.",
+    "Could not contact GitHub. Try again later.": "Nie udało się połączyć z GitHubem. Spróbuj później.",
+    "Invalid GitHub release information.": "Nieprawidłowe informacje o wydaniu GitHub.",
+    "Restart Enigma2 before checking again.": "Uruchom ponownie Enigmę2 przed kolejnym sprawdzeniem.",
+    "Missing or invalid package checksum.": "Brak lub nieprawidłowa suma kontrolna pakietu.",
+    "Invalid update version.": "Nieprawidłowa wersja aktualizacji.",
+    "The opkg package manager is unavailable.": "Menedżer pakietów opkg jest niedostępny.",
+    "Downloading update…": "Pobieranie aktualizacji…",
+    "Package checksum mismatch. Installation cancelled.": "Niezgodna suma kontrolna. Instalacja anulowana.",
+    "Installing update. Please wait…": "Instalowanie aktualizacji. Proszę czekać…",
+    "Package installation failed (opkg exit %d).": "Instalacja pakietu nie powiodła się (kod opkg %d).",
+    "Could not install the update.": "Nie udało się zainstalować aktualizacji.",
+    "You have the latest available version (%s).": "Masz najnowszą dostępną wersję (%s).",
+    "Test release": "Wersja testowa",
+    "Release": "Wydanie",
+    "Installed: %s\nAvailable: %s (%s)\nDownload and install now?": "Zainstalowana: %s\nDostępna: %s (%s)\nPobrać i zainstalować?",
+    "Update installed. Restart Enigma2 from the power menu after recordings finish.": "Zainstalowano aktualizację. Po zakończeniu nagrań zrestartuj Enigmę2 z menu zasilania.",
+    "Update in progress. Do not disconnect power.": "Trwa aktualizacja. Nie odłączaj zasilania.",
+})

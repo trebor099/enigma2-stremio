@@ -1,0 +1,137 @@
+"""Check and install explicitly selected releases from the project repository."""
+import hashlib
+import json
+import re
+import shutil
+import ssl
+import subprocess
+import tempfile
+from pathlib import Path
+from urllib import request
+from urllib.parse import urlsplit
+
+from .client import Problem
+from .i18n import tr
+from .version import VERSION
+
+REPO = "trebor099/enigma2-stremio"
+RELEASES = "https://api.github.com/repos/" + REPO + "/releases?per_page=100"
+DOWNLOAD = "https://github.com/" + REPO + "/releases/download/"
+HOSTS = {"api.github.com", "github.com", "release-assets.githubusercontent.com",
+         "objects.githubusercontent.com", "github-releases.githubusercontent.com"}
+pending_restart = False
+
+
+def allowed(url):
+    u = urlsplit(url)
+    return u.scheme == "https" and u.netloc.lower() in HOSTS
+
+
+class GitHubRedirect(request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not allowed(newurl):
+            raise Problem(tr("Unexpected update download address."))
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def fetch(url, limit):
+    if not allowed(url):
+        raise Problem(tr("Unexpected update download address."))
+    try:
+        opener = request.build_opener(GitHubRedirect(),
+                                      request.HTTPSHandler(context=ssl.create_default_context()))
+        req = request.Request(url, headers={"User-Agent": "StremioPL/" + VERSION})
+        with opener.open(req, timeout=30) as response:
+            data = response.read(limit + 1)
+        if len(data) > limit:
+            raise Problem(tr("Update response is too large."))
+        return data
+    except Problem:
+        raise
+    except Exception as exc:
+        raise Problem(tr("Could not contact GitHub. Try again later.")) from exc
+
+
+def version_tuple(tag):
+    if not isinstance(tag, str) or not re.fullmatch(r"v?[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}", tag):
+        return None
+    return tuple(int(part) for part in tag.lstrip("v").split("."))
+
+
+def select_release(releases, current=VERSION):
+    if not isinstance(releases, list):
+        raise Problem(tr("Invalid GitHub release information."))
+    installed = version_tuple(current)
+    candidates = []
+    for row in releases:
+        if not isinstance(row, dict) or row.get("draft") or row.get("published_at") is None:
+            continue
+        tag = row.get("tag_name")
+        parsed = version_tuple(tag)
+        if not parsed or not tag.startswith("v") or parsed <= installed:
+            continue
+        package = "StremioPL_" + tag[1:] + "_all.ipk"
+        assets = row.get("assets", [])
+        if not isinstance(assets, list):
+            continue
+        base = DOWNLOAD + tag + "/"
+        names = {a.get("name") for a in assets if isinstance(a, dict)
+                 and a.get("state") == "uploaded"
+                 and a.get("name") in (package, "SHA256SUMS")
+                 and a.get("browser_download_url") == base + a.get("name")}
+        if names == {package, "SHA256SUMS"}:
+            candidates.append((parsed, tag, bool(row.get("prerelease"))))
+    return max(candidates)[1:] if candidates else None
+
+
+def check():
+    if pending_restart:
+        raise Problem(tr("Restart Enigma2 before checking again."))
+    try:
+        releases = json.loads(fetch(RELEASES, 4 * 1024 * 1024))
+    except (ValueError, UnicodeError) as exc:
+        raise Problem(tr("Invalid GitHub release information.")) from exc
+    return select_release(releases)
+
+
+def expected_hash(data, package):
+    try:
+        lines = data.decode("ascii").splitlines()
+    except UnicodeError:
+        lines = []
+    matches = [m.group(1).lower() for line in lines
+               if (m := re.fullmatch(r"([0-9a-fA-F]{64}) +\*?" + re.escape(package), line))]
+    if len(matches) != 1:
+        raise Problem(tr("Missing or invalid package checksum."))
+    return matches[0]
+
+
+def install(tag, progress):
+    global pending_restart
+    parsed = version_tuple(tag)
+    if pending_restart:
+        raise Problem(tr("Restart Enigma2 before checking again."))
+    if not parsed or not tag.startswith("v") or parsed <= version_tuple(VERSION):
+        raise Problem(tr("Invalid update version."))
+    opkg = shutil.which("opkg")
+    if not opkg:
+        raise Problem(tr("The opkg package manager is unavailable."))
+    package = "StremioPL_" + tag[1:] + "_all.ipk"
+    base = DOWNLOAD + tag + "/"
+    progress(tr("Downloading update…"))
+    checksum = expected_hash(fetch(base + "SHA256SUMS", 16 * 1024), package)
+    payload = fetch(base + package, 16 * 1024 * 1024)
+    if hashlib.sha256(payload).hexdigest() != checksum:
+        raise Problem(tr("Package checksum mismatch. Installation cancelled."))
+    try:
+        with tempfile.TemporaryDirectory(prefix="stremiopl-update-") as directory:
+            path = Path(directory) / package
+            path.write_bytes(payload)
+            progress(tr("Installing update. Please wait…"))
+            result = subprocess.run([opkg, "install", str(path)], stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT, check=False)
+            if result.returncode:
+                raise Problem(tr("Package installation failed (opkg exit %d).") % result.returncode)
+    except OSError as exc:
+        raise Problem(tr("Could not install the update.")) from exc
+    pending_restart = True

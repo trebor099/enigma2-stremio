@@ -1,5 +1,7 @@
 # Contributing to Stremio PL
 
+**English** | [Polski](CONTRIBUTING.pl.md)
+
 Start with an [issue](https://github.com/trebor099/enigma2-stremio/issues) to discuss a feature or report a bug. For code changes, fork the repository, create a branch from main and open a pull request in English. Describe what changed and how you checked it.
 
 ## Build and test

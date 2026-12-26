@@ -1,6 +1,8 @@
-# Stremio PL 0.4.6 • instalacja i obsługa
+# Stremio PL 0.4.7 • instalacja i obsługa
 
-[Strona projektu](README.md) · [Wydanie v0.4.6](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.4.6)
+[English](INSTALL.md) | **Polski**
+
+[Strona projektu](README.md) · [Wydanie v0.4.7](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.4.7)
 
 ## 1. Przygotowanie dekodera
 
@@ -18,7 +20,7 @@ Wklej poniższy blok w sesji SSH dekodera. Polecenia pobiorą pakiet i sumę kon
 
 ```sh
 (
-  version=0.4.6
+  version=0.4.7
   base="https://github.com/trebor099/enigma2-stremio/releases/download/v$version"
   package="StremioPL_${version}_all.ipk"
   dir=$(mktemp -d /tmp/stremiopl.XXXXXX) || exit 1
@@ -54,6 +56,10 @@ opkg install enigma2-plugin-systemplugins-serviceapp gstplayer exteplayer3
 
 Po instalacji i po zakończeniu nagrań wybierz w menu zasilania **Restart interfejsu graficznego**. Następnie otwórz **Menu → Wtyczki → Stremio PL**. Przy pierwszej instalacji interfejs jest po angielsku. Wybierz **Settings → Language** i naciśnij OK, aby przełączyć na polski. Wtyczka zachowa zapisany wybór po aktualizacji. Próbki znajdziesz w **Ustawienia → Test lokalny MKV i MP4**.
 
+### Aktualizacja pilotem z poziomu wtyczki
+
+Od wersji 0.4.7 wybierz **Ustawienia → Sprawdź aktualizacje**. Wtyczka wyświetli aktualną wersję, sprawdzi wydania GitHuba i zapyta o zgodę na instalację nowszego wydania. Wersje testowe są wyraźnie oznaczone. Przed instalacją weryfikowana jest suma SHA-256. Podczas instalacji nie odłączaj zasilania. Po zakończeniu nagrań zrestartuj interfejs Enigma2 z menu zasilania. Ustawienia i token pozostają zapisane.
+
 ## 3. Konto Real-Debrid
 
 Do testu lokalnego, katalogu i wyszukiwania nie potrzeba tokena. Do obsługi źródeł RD potrzebne jest własne aktywne konto. Jeśli konto jest już skonfigurowane, przejdź do kontroli połączenia.
@@ -87,7 +93,7 @@ Po wybraniu **Ustawienia → Połącz Torrentio RD** i potwierdzeniu zgody klucz
 | Żółty | Wskazówka dotycząca audio | Natywny wybór audio w OpenPLi |
 | SUBTITLE | — | Menu napisów |
 
-**Audio.** Jeżeli obraz jest widoczny, a dźwięku brak, przed uruchomieniem pliku przełącz tryb niebieskim przyciskiem na 5001 (GstPlayer). Na testowym SF8008 pomogło to przy odtwarzaniu MKV. Tryb 5002 wymaga ExtePlayer3. Wersja 0.4.6 pokazuje wszystkie tryby niezależnie od zainstalowanych pakietów i zaczyna od 4097. Lektor musi być dostępny w ścieżce audio materiału.
+**Audio.** Jeżeli obraz jest widoczny, a dźwięku brak, przed uruchomieniem pliku przełącz tryb niebieskim przyciskiem na 5001 (GstPlayer). Na testowym SF8008 pomogło to przy odtwarzaniu MKV. Tryb 5002 wymaga ExtePlayer3. Wersja 0.4.7 pokazuje wszystkie tryby niezależnie od zainstalowanych pakietów i zaczyna od 4097. Lektor musi być dostępny w ścieżce audio materiału.
 
 **Napisy.** Podczas odtwarzania naciśnij SUBTITLE. Wybierz napisy wbudowane, pobieranie polskich napisów do filmu lub lokalny plik SRT/VTT z `/tmp`, `/media/hdd/napisy` albo `/media/usb/napisy`. Dla napisów zewnętrznych można zmieniać przesunięcie co 0,5 s. Wyszukiwanie online dotyczy filmów. Pliki w `/tmp` mogą zniknąć po restarcie.
 

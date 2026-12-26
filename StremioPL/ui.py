@@ -12,7 +12,8 @@ from Components.Label import Label
 from Components.MenuList import MenuList
 from enigma import eServiceReference, eTimer
 from twisted.internet.threads import deferToThread
-from . import client as api, resume
+from . import client as api, resume, updater
+from .version import VERSION
 from . import torrentio as rdaddon
 
 class Browser(Screen):
@@ -54,6 +55,7 @@ class Browser(Screen):
             "left":self["items"].pageUp,"right":self["items"].pageDown},-2)
         self.history=[]
         self.job=None
+        self.installing=False
         self.mode=4097
         self.cached=None
         self.report=""
@@ -73,6 +75,7 @@ class Browser(Screen):
         self.show_page(tr('Settings'),[(switch,"switch"),
             (tr('Test Real-Debrid connection'),"test"),
             (tr('Local MKV and MP4 player test'),"localtest"),
+            (tr('Check for updates')+"  ("+VERSION+")","update"),
             (tr('Language: ')+language().upper(),"language")],self.choose)
 
     def search(self):
@@ -198,10 +201,12 @@ class Browser(Screen):
         if 0<=i<len(self.rows): self.action(self.rows[i][1])
 
     def abort(self):
+        if self.installing: return
         if self.job: self.job.set()
         self.job=None
 
     def back(self):
+        if self.installing: return
         if self.job:
             self.abort()
             self.footer()
@@ -225,11 +230,13 @@ class Browser(Screen):
         def success(result):
             if self.job is job:
                 self.job=None
+                self.installing=False
                 self.footer()
                 done(result)
         def error(f):
             if self.job is job or self.job is None and not job.is_set():
                 self.job=None
+                self.installing=False
                 self.footer()
                 self["detail"].setText(str(f.value) if isinstance(f.value,api.Problem) else tr('Error • ')+type(f.value).__name__)
         deferToThread(fn,job).addCallback(success).addErrback(error)
@@ -261,6 +268,9 @@ class Browser(Screen):
         if kind=="settings":
             self.history.append((self.title_text,self.rows,self.action,self["items"].getSelectedIndex()))
             self.settings()
+            return
+        if kind=="update":
+            self.check_update()
             return
         if kind=="language":
             try:
@@ -298,6 +308,38 @@ class Browser(Screen):
         elif kind.startswith("?"):
             self.session.openWithCallback(lambda q:self.browse(kind[1:],q.strip()) if q and q.strip() else None,VirtualKeyBoard,title=tr('Movie title') if kind=="?movie" else tr('Series title'),text="")
         else: self.browse(kind,"")
+
+    def check_update(self):
+        from Screens.MessageBox import MessageBox
+
+        def found(release):
+            if release is None:
+                self.session.open(MessageBox, tr("You have the latest available version (%s).") % VERSION,
+                                  MessageBox.TYPE_INFO)
+                return
+            tag, prerelease = release
+            label = tr("Test release") if prerelease else tr("Release")
+            prompt = (tr("Installed: %s\nAvailable: %s (%s)\nDownload and install now?")
+                      % (VERSION, tag[1:], label))
+
+            def confirmed(answer):
+                if not answer or self.job or self.closed_ui:
+                    return
+                self.installing = True
+
+                def installed(result):
+                    self.session.open(MessageBox, tr("Update installed. Restart Enigma2 from the power menu after recordings finish."),
+                                      MessageBox.TYPE_INFO)
+
+                self.run(lambda stop: updater.install(tag, stop.progress), installed)
+                if self.job:
+                    self["help"].setText(tr("Update in progress. Do not disconnect power."))
+                    self["detail"].setText(tr("Downloading update…"))
+
+            self.session.openWithCallback(confirmed, MessageBox, prompt,
+                                          MessageBox.TYPE_YESNO, default=False)
+
+        self.run(lambda stop: updater.check(), found)
 
     def browse(self,kind,q):
         def get_rows(stop):

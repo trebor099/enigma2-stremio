@@ -6,9 +6,9 @@ import io
 import tarfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.4.6"
+from StremioPL.version import VERSION
 FILES = ("__init__.py", "client.py", "player.py", "plugin.py", "resume.py",
-         "subs.py", "i18n.py", "pl.py", "torrentio.py", "ui.py", "test.mkv", "test.mp4")
+         "subs.py", "i18n.py", "pl.py", "torrentio.py", "ui.py", "updater.py", "version.py", "test.mkv", "test.mp4")
 PREFIX = "usr/lib/enigma2/python/Plugins/Extensions/StremioPL/"
 CONTROL = f"""Package: enigma2-plugin-extensions-stremiopl
 Version: {VERSION}

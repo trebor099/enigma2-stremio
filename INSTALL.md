@@ -1,5 +1,7 @@
 # Installation and setup
 
+**English** | [Polski](INSTRUKCJA.md)
+
 ## Requirements
 
 A Python 3 Enigma2 image with opkg, the Python JSON and Twisted core packages, internet access, and a Real-Debrid account for RD streams are required. Local playback tests work without an account or internet access. OpenPLi 10 has been used in development. OpenATV has not yet been verified on a receiver, so installation and playback cannot be guaranteed there.
@@ -18,7 +20,7 @@ Close the plugin before updating. Paste the following block into the receiver's 
 
 ```sh
 (
-  version=0.4.6
+  version=0.4.7
   base="https://github.com/trebor099/enigma2-stremio/releases/download/v$version"
   package="StremioPL_${version}_all.ipk"
   dir=$(mktemp -d /tmp/stremiopl.XXXXXX) || exit 1
@@ -36,6 +38,10 @@ Close the plugin before updating. Paste the following block into the receiver's 
 The same block installs the plugin for the first time or updates an older version. For a future release, change the version number to the one listed in [Releases](https://github.com/trebor099/enigma2-stremio/releases). The current release is a pre-release, so the version is explicit. Do not remove the old package first. Settings, token and resume data are stored separately under /etc/enigma2.
 
 If checksum verification fails, the block stops before installation. If sha256sum is missing, install the appropriate checksum utility for your image before continuing. Restart the Enigma2 graphical interface after recordings have finished. Open Stremio PL from the plugin menu.
+
+## Update from the plugin menu
+
+Starting with version 0.4.7, open **Settings → Check for updates**. The current version is shown next to the option. The plugin checks published releases, including newer test releases that are explicitly labelled, and asks for confirmation before downloading and installing. It checks the SHA-256 checksum first. Keep power connected during installation. Once installation succeeds, restart the graphical interface from the receiver's power menu after ongoing recordings finish. Account and language settings remain on the receiver.
 
 ## Language and account
 

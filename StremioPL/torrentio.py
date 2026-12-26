@@ -1,5 +1,6 @@
 """Torrentio RD. Never hand a resolve URL containing credentials to Enigma."""
 from .i18n import tr
+from .version import VERSION
 import os, re, json, ssl, time
 from urllib import request
 from urllib.error import HTTPError
@@ -11,7 +12,7 @@ HOST="torrentio.strem.fun"
 BASE="https://"+HOST
 ROOT="/etc/enigma2/stremiopl.torrentio"
 OPTIONS=("providers","sort","language","qualityfilter","limit","minseeders","sizefilter","debridoptions")
-UA="StremioPL/0.4.6 (Enigma2)"
+UA="StremioPL/" + VERSION + " (Enigma2)"
 _next={}
 class NoFollow(request.HTTPRedirectHandler):
     def redirect_request(self,*args): return None
