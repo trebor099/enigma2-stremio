@@ -124,9 +124,9 @@ For a real account-backed provider such as AllDebrid, configure a trusted compat
 
 ## Web configuration (0.6.0)
 
-The optional PL/EN web panel shares settings with the TV plugin. It listens only on receiver loopback, never starts at boot, expires after 15 minutes, and stops when the plugin is closed.
+The optional PL/EN web panel shares settings with the TV plugin. Choose OpenWebif HTTPS (see below) or the standalone SSH fallback. The standalone server listens only on receiver loopback and never starts at boot. Both sessions expire after 15 minutes and stop when the plugin is closed.
 
-1. On the TV choose **Settings → Web configuration**. Note the eight-digit access code and keep the plugin open.
+1. On the TV choose **Settings → Web configuration → SSH tunnel fallback**. Note the eight-digit access code and keep the plugin open.
 2. On the computer run the following command, replacing RECEIVER_IP with the receiver's IP. Keep the SSH terminal open.
 
 ```sh
@@ -141,7 +141,7 @@ The SSH tunnel encrypts the connection. Do not expose port 8765 to the LAN or in
 
 ### OpenWebif
 
-OpenWebif has an [external web-resource registration mechanism](https://github.com/E2OpenPlugins/e2openplugin-OpenWebif/blob/master/plugin/httpserver.py). Direct embedding is not enabled in 0.6.0 because HTTPS and authentication configuration differ between images. The independent panel does not modify or require OpenWebif and can coexist with it. An integrated extension requires further receiver testing.
+OpenWebif has an [external web-resource registration mechanism](https://github.com/E2OpenPlugins/e2openplugin-OpenWebif/blob/master/plugin/httpserver.py). The optional extension registers the path `/stremiopl` via that mechanism; it does not overwrite existing OpenWebif files. After installing, restart Enigma2. Open `http://RECEIVER_IP/stremiopl` to check registration (an HTTPS-required message is expected). Enable HTTPS in OpenWebif using a trusted certificate. On the receiver choose **Settings → Web configuration → OpenWebif HTTPS**, then browse to your trusted OpenWebif HTTPS address followed by `/stremiopl`. Enter the displayed access code. Configuration is available only under HTTPS; plain HTTP serves an informational notice, never a credential form. OpenWebif's existing authentication remains in effect; the pairing code is an additional gate. The SSH fallback remains available. Registration and certificate setup require physical testing on OpenPLi/OpenATV.
 
 ### Torrentio without a premium account
 

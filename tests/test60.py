@@ -65,3 +65,57 @@ configured={"url":"https://example.org/alldebrid=private-fixture-key/manifest.js
 with patch.object(addons,"fetch",side_effect=[{"types":["movie"],"resources":["stream"]},
     {"streams":[{"url":"https://example.org/resolve/alldebrid/private-fixture-key/file"},{"url":"https://media.example.org/private-fixture-key/file"},{"url":"https://media.example.org/test.mp4"}]}]):
     assert addons.sources(configured,"tt123")==[("HTTPS source 1",("tt123","https://media.example.org/test.mp4"))]
+
+# OpenWebif's resource is optional; use lightweight Twisted/request doubles.
+import io
+import types
+with patch.dict(sys.modules, {
+    "twisted.web": types.ModuleType("twisted.web"),
+    "twisted.web.resource": types.SimpleNamespace(Resource=object),
+    "twisted.web.server": types.SimpleNamespace(NOT_DONE_YET=object()),
+}):
+    from StremioPL import openwebif as ow
+    class Request:
+        path=b"/stremiopl"
+        finished=False
+        _disconnected=False
+        def __init__(self,secure=True,fields=None,cookie=None,origin="https://receiver"):
+            self.secure,self.cookie=secure,cookie
+            self.out={}
+            self.status=0
+            data=urlencode(fields or {}).encode()
+            self.content=io.BytesIO(data)
+            self.incoming={"host":"receiver","origin":origin,"content-length":str(len(data)),"content-type":"application/x-www-form-urlencoded"}
+        def isSecure(self): return self.secure
+        def getHeader(self,key): return self.incoming.get(key)
+        def getCookie(self,key): return self.cookie
+        def setHeader(self,key,value): self.out[key]=value
+        def setResponseCode(self,status): self.status=status
+    resource=ow.ConfigResource()
+    req=Request(False)
+    body=resource.render_GET(req)
+    assert req.status==403 and b"password" not in body
+    ow.start()
+    req=Request()
+    body=resource.render_GET(req)
+    assert req.status==200 and b'name="pin"' in body
+    req=Request(fields={"action":"pair","pin":ow.state["pin"]},origin="https://malicious.test")
+    assert resource.render_POST(req)==b"Forbidden"
+    req=Request(fields={"action":"pair","pin":ow.state["pin"]})
+    body=resource.render_POST(req)
+    assert req.status==200 and b'action="/stremiopl"' in body
+    assert b"Secure; HttpOnly; SameSite=Strict" in req.out[b"Set-Cookie"]
+    cookie=ow.state["session"].encode()
+    req=Request(cookie=cookie)
+    assert b'action="/stremiopl"' in resource.render_GET(req)
+    req=Request(fields={"action":"language","value":"pl","csrf":"wrong"},cookie=cookie)
+    assert resource.render_POST(req)==b"Forbidden"
+    with patch.object(ow,"deferToThread") as thread:
+        req=Request(fields={"action":"language","value":"pl","csrf":ow.state["csrf"]},cookie=cookie)
+        assert resource.render_POST(req) is ow.NOT_DONE_YET
+        thread.assert_called_once_with(ow.ui.perform,{"action":["language"],"value":["pl"],"csrf":[ow.state["csrf"]]},ow.state["csrf"])
+    ow.stop()
+    req=Request(cookie=cookie)
+    resource.render_GET(req)
+    assert req.status==403
+print("OpenWebif resource mock: HTTPS-only, expiring pairing, secure cookie and CSRF OK")

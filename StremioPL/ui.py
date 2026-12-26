@@ -341,18 +341,35 @@ class Browser(Screen):
 
     def web_configuration(self):
         from Screens.MessageBox import MessageBox
-        try:
-            from . import webconfig
-            if webconfig.active():
-                def stopped(answer):
-                    if answer: webconfig.stop()
-                self.session.openWithCallback(stopped,MessageBox,tr('Web panel is active. Stop it?'),MessageBox.TYPE_YESNO,default=True)
-                return
-            port,pin=webconfig.start()
-            self.onClose.append(webconfig.stop)
-            self.session.open(MessageBox,tr('Web panel enabled for 15 minutes. SSH tunnel port: %d. User: stremio. Access code: %s. Open http://127.0.0.1:%d on your computer after setting up the tunnel.')%(port,pin,port),MessageBox.TYPE_INFO)
-        except (ImportError,OSError):
-            self["detail"].setText(tr('Could not start web panel. Check python3-netserver and port 8765.'))
+        from Screens.ChoiceBox import ChoiceBox
+        def selected(row):
+            if not row: return
+            try:
+                from . import webconfig
+                if row[1]=="stop":
+                    webconfig.stop()
+                    try:
+                        from . import openwebif
+                        openwebif.stop()
+                    except ImportError: pass
+                    self["detail"].setText(tr("Web panel stopped."))
+                    return
+                if row[1]=="openwebif":
+                    from . import openwebif
+                    if not openwebif.registered:
+                        self["detail"].setText(tr("OpenWebif extension not registered. Restart GUI or use SSH tunnel."))
+                        return
+                    pin=openwebif.start()
+                    self.onClose.append(openwebif.stop)
+                    self.session.open(MessageBox,tr("Open the trusted HTTPS OpenWebif address followed by /stremiopl. Access code: %s. Session expires in 15 minutes.")%pin,MessageBox.TYPE_INFO)
+                    return
+                port,pin=webconfig.start()
+                self.onClose.append(webconfig.stop)
+                self.session.open(MessageBox,tr('Web panel enabled for 15 minutes. SSH tunnel port: %d. User: stremio. Access code: %s. Open http://127.0.0.1:%d on your computer after setting up the tunnel.')%(port,pin,port),MessageBox.TYPE_INFO)
+            except (ImportError,OSError):
+                self["detail"].setText(tr('Could not start web panel. Check python3-netserver and port 8765.'))
+        self.session.openWithCallback(selected,ChoiceBox,title=tr("Web configuration"),list=[
+            (tr("OpenWebif HTTPS"),"openwebif"),(tr("SSH tunnel fallback"),"ssh"),(tr("Stop web panel"),"stop")])
 
     def choose_media_language(self, kind):
         from Screens.ChoiceBox import ChoiceBox

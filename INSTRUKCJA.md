@@ -160,9 +160,9 @@ W przypadku dostawcy wymagającego konta, np. AllDebrid, skonfiguruj zaufany i z
 
 ## Konfiguracja WWW (0.6.0)
 
-Opcjonalny panel WWW PL/EN korzysta ze wspólnych ustawień wtyczki. Nasłuchuje tylko na lokalnym interfejsie dekodera, nie startuje automatycznie, wygasa po 15 minutach i zatrzymuje się po zamknięciu wtyczki.
+Opcjonalny panel WWW PL/EN korzysta ze wspólnych ustawień wtyczki. Wybierz OpenWebif HTTPS (patrz niżej) lub niezależny tryb awaryjny przez SSH. Niezależny serwer nasłuchuje tylko na interfejsie lokalnym i nie startuje automatycznie. Obie sesje wygasają po 15 minutach i zatrzymują się po zamknięciu wtyczki.
 
-1. Na dekoderze wybierz **Ustawienia → Konfiguracja WWW**. Zapisz wyświetlony ośmiocyfrowy kod i pozostaw wtyczkę otwartą.
+1. Na dekoderze wybierz **Ustawienia → Konfiguracja WWW → Tryb awaryjny – tunel SSH**. Zapisz wyświetlony ośmiocyfrowy kod i pozostaw wtyczkę otwartą.
 2. Na komputerze uruchom polecenie, zastępując ADRES_IP adresem dekodera. Nie zamykaj terminala SSH.
 
 ```sh
@@ -177,7 +177,7 @@ Tunel SSH szyfruje połączenie. Nie wystawiaj portu 8765 do LAN lub Internetu, 
 
 ### OpenWebif
 
-OpenWebif ma [mechanizm rejestracji zewnętrznych zasobów WWW](https://github.com/E2OpenPlugins/e2openplugin-OpenWebif/blob/master/plugin/httpserver.py). W 0.6.0 nie włączono bezpośredniego osadzania panelu, ponieważ konfiguracje HTTPS i uwierzytelniania różnią się między obrazami. Panel działa niezależnie, nie modyfikuje OpenWebif i nie wymaga go do działania. Bezpośrednie rozszerzenie wymaga dalszych testów na dekoderach.
+OpenWebif ma [mechanizm rejestracji zewnętrznych zasobów WWW](https://github.com/E2OpenPlugins/e2openplugin-OpenWebif/blob/master/plugin/httpserver.py). Opcjonalne rozszerzenie rejestruje ścieżkę `/stremiopl` i nie nadpisuje istniejących plików OpenWebif. Po instalacji zrestartuj Enigmę2. Otwórz `http://ADRES_IP/stremiopl`, aby sprawdzić rejestrację (oczekiwany komunikat o wymaganym HTTPS). Włącz HTTPS OpenWebif z zaufanym certyfikatem. Na dekoderze wybierz **Ustawienia → Konfiguracja WWW → OpenWebif HTTPS**, następnie otwórz zaufany adres HTTPS OpenWebif z końcówką `/stremiopl`. Wpisz wyświetlony kod. Konfiguracja jest dostępna tylko przez HTTPS; zwykły HTTP wyświetla informację, nie formularz danych dostępu. Uwierzytelnianie OpenWebif pozostaje bez zmian, a kod jest dodatkowym zabezpieczeniem. Tunel SSH pozostaje opcją awaryjną. Rejestracja i konfiguracja certyfikatu wymagają testów na fizycznych dekoderach OpenPLi/OpenATV.
 
 ### Torrentio bez konta premium
 

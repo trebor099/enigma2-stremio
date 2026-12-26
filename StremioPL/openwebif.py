@@ -1,0 +1,117 @@
+"""Optional OpenWebif resource, HTTPS-only for all configuration and pairing."""
+import hmac
+import secrets
+import time
+from urllib.parse import parse_qs
+from twisted.web.resource import Resource
+from twisted.web.server import NOT_DONE_YET
+from twisted.internet.threads import deferToThread
+from . import webconfig as ui
+
+PATH = "/stremiopl"
+COOKIE = "stremiopl_session"
+registered = False
+state = None
+
+
+def active():
+    return state is not None and time.monotonic() < state["deadline"]
+
+
+def start():
+    global state
+    if not active():
+        state={"pin":"%08d"%secrets.randbelow(100000000),"deadline":time.monotonic()+900,
+               "csrf":secrets.token_urlsafe(24),"session":None,"failures":0,"busy":False}
+    return state["pin"]
+
+
+def stop():
+    global state
+    state=None
+
+
+def headers(request):
+    for name,value in {
+        "Content-Type":"text/html; charset=utf-8",
+        "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff",
+        "X-Frame-Options":"DENY", "Referrer-Policy":"no-referrer",
+        "Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+    }.items():
+        request.setHeader(name.encode(),value.encode())
+
+
+def reply(request,body,code=200):
+    headers(request)
+    request.setResponseCode(code)
+    return body.encode("utf-8")
+
+
+def note(en,pl,body=""):
+    return '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>StremioPL</title><style>body{background:#101827;color:#eef3f8;font:18px system-ui;max-width:640px;margin:50px auto;padding:20px}input,button{font:inherit;padding:12px;margin:8px}h1{color:#79e4c4}</style><h1>StremioPL</h1><p>'+ui.esc(ui.L(en,pl))+'</p>'+body
+
+
+def login(request):
+    return note("Enter the access code displayed on the receiver.","Wpisz kod dostępu wyświetlony na dekoderze.",
+        '<form method="post" action="/stremiopl"><input type="hidden" name="action" value="pair"><input name="pin" type="password" inputmode="numeric" pattern="[0-9]{8}" required maxlength="8" autocomplete="off"><button type="submit">'+ui.esc(ui.L("Connect","Połącz"))+'</button></form>')
+
+
+def authenticated(request):
+    value=request.getCookie(COOKIE.encode())
+    return bool(active() and state["session"] and isinstance(value,bytes) and hmac.compare_digest(value,state["session"].encode()))
+
+
+class ConfigResource(Resource):
+    isLeaf=True
+
+    def render_GET(self,request):
+        if request.path not in (b"/stremiopl",b"/stremiopl/"):
+            return reply(request,"Not found",404)
+        if not request.isSecure():
+            return reply(request,note("OpenWebif integration is available. Enable trusted HTTPS to configure StremioPL.",
+                "Integracja OpenWebif jest dostępna. Włącz zaufane HTTPS, aby skonfigurować StremioPL."),403)
+        if not active():
+            return reply(request,note("Enable Web configuration on the receiver first.","Najpierw włącz Konfigurację WWW na dekoderze."),403)
+        return reply(request,ui.page(state["csrf"],path=PATH) if authenticated(request) else login(request))
+
+    def render_POST(self,request):
+        if not request.isSecure() or not active() or request.path not in (b"/stremiopl",b"/stremiopl/"):
+            return reply(request,"Forbidden",403)
+        host=request.getHeader("host")
+        origin=request.getHeader("origin")
+        content_type=request.getHeader("content-type") or ""
+        if not host or origin!="https://"+host or content_type.split(";")[0]!="application/x-www-form-urlencoded":
+            return reply(request,"Forbidden",403)
+        try:
+            n=int(request.getHeader("content-length") or "0")
+            if not 0<n<=20000: raise ValueError()
+            values=parse_qs(request.content.read(n).decode(), keep_blank_values=True, max_num_fields=12)
+        except (ValueError,TypeError,UnicodeError):
+            return reply(request,"Invalid form",400)
+        old=state
+        if values.get("action",[""])[0]=="pair":
+            if old["session"] is not None or not hmac.compare_digest(values.get("pin",[""])[0].encode(),old["pin"].encode()):
+                old["failures"]+=1
+                if old["failures"]>=8: stop()
+                return reply(request,"Invalid or expired code",403)
+            old["session"]=secrets.token_urlsafe(32)
+            old["pin"]=""
+            request.setHeader(b"Set-Cookie",(COOKIE+"="+old["session"]+"; Path=/stremiopl; Secure; HttpOnly; SameSite=Strict; Max-Age=900").encode())
+            return reply(request,ui.page(old["csrf"],path=PATH))
+        if not authenticated(request) or not hmac.compare_digest(values.get("csrf",[""])[0].encode(),old["csrf"].encode()):
+            return reply(request,"Forbidden",403)
+        if old["busy"]:
+            return reply(request,"Please wait",409)
+        old["busy"]=True
+        def finish(result):
+            old["busy"]=False
+            if getattr(request,"finished",False) or getattr(request,"_disconnected",False): return
+            if state is not old or not active():
+                request.write(reply(request,"Session expired",403))
+            else:
+                request.write(reply(request,ui.page(old["csrf"],result,path=PATH)))
+            request.finish()
+        def failed(failure):
+            return finish(ui.L("Operation failed.","Operacja nie powiodła się."))
+        deferToThread(ui.perform,values,old["csrf"]).addCallback(finish).addErrback(failed)
+        return NOT_DONE_YET

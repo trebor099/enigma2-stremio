@@ -293,3 +293,12 @@ PL.update({
     "Could not start web panel. Check python3-netserver and port 8765.": "Nie udało się uruchomić panelu WWW. Sprawdź python3-netserver i port 8765.",
     "Torrent-only sources require a separate streaming engine.": "Źródła torrentowe wymagają osobnego silnika strumieniowania.",
 })
+
+PL.update({
+    "Web panel stopped.": "Panel WWW zatrzymany.",
+    "OpenWebif extension not registered. Restart GUI or use SSH tunnel.": "Rozszerzenie OpenWebif nie jest zarejestrowane. Zrestartuj GUI lub użyj tunelu SSH.",
+    "Open the trusted HTTPS OpenWebif address followed by /stremiopl. Access code: %s. Session expires in 15 minutes.": "Otwórz zaufany adres HTTPS OpenWebif z końcówką /stremiopl. Kod dostępu: %s. Sesja wygasa po 15 minutach.",
+    "OpenWebif HTTPS": "OpenWebif HTTPS",
+    "SSH tunnel fallback": "Tryb awaryjny – tunel SSH",
+    "Stop web panel": "Zatrzymaj panel WWW",
+})
