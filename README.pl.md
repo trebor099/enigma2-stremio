@@ -4,8 +4,6 @@
 
 Stremio PL to niezależna wtyczka Enigma2 do przeglądania filmów i seriali oraz odtwarzania obsługiwanych strumieni Real-Debrid przez Torrentio. Projekt nie jest powiązany ze Stremio, Torrentio ani Real-Debrid.
 
-**Wersja testowa.** Podczas prac wykorzystywano Octagona SF8008 z OpenPLi 10. Zgodność z OpenATV wymaga weryfikacji na dekoderze. Dostępne funkcje zależą od modelu, systemu, zainstalowanych odtwarzaczy i kodeków.
-
 ## Funkcje
 
 - Katalog filmów i seriali, wyszukiwanie oraz plakaty.
