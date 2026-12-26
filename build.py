@@ -32,6 +32,9 @@ plugin_dir="${IPKG_INSTROOT:-}/usr/lib/enigma2/python/Plugins/Extensions/Stremio
 if [ -d "$plugin_dir" ]; then
     find "$plugin_dir" -type f -name '*.pyc' -exec rm -f {} \; || exit 1
 fi
+# Only invalidate this package's external OpenWebif registration hook.
+external_dir="${IPKG_INSTROOT:-}/usr/lib/enigma2/python/Plugins/Extensions/WebInterface/WebChilds/External"
+rm -f "$external_dir/StremioPLWebif.pyc" "$external_dir/StremioPLWebif.pyo" "$external_dir"/__pycache__/StremioPLWebif.*.pyc || exit 1
 exit 0
 """
 

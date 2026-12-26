@@ -301,3 +301,31 @@ with TemporaryDirectory() as d, patch.object(i18n,"PATH",d+"/language"), \
     action("update")
     assert "Zainstaluj aktualizację" in web.page("nonce")
 print("Browser update confirmation, background progress, failure, repeat protection and native restart OK")
+
+# OpenWebif's menu expects the six-field external GUI registration.
+import runpy
+registration=MagicMock(return_value=True)
+with patch.dict(sys.modules,{"Plugins.Extensions.WebInterface.WebChilds.Toplevel":types.SimpleNamespace(addExternalChild=registration),
+                             "Plugins.Extensions.StremioPL":types.SimpleNamespace(openwebif=ow)}):
+    with patch.object(ow,"registered",False):
+        runpy.run_path(str(Path(__file__).resolve().parents[1]/"packaging"/"StremioPLWebif.py"))
+        args=registration.call_args.args[0]
+        assert len(args)==6 and args[0]=="stremiopl" and isinstance(args[1],ow.ConfigResource)
+        assert args[2:]==("StremioPL",1,True,"_blank") and ow.registered
+print("OpenWebif external menu registration metadata OK")
+
+# Invalidate only our own cached external hook when upgrading.
+with TemporaryDirectory() as d:
+    external=Path(d)/"usr/lib/enigma2/python/Plugins/Extensions/WebInterface/WebChilds/External"
+    cache=external/"__pycache__"
+    cache.mkdir(parents=True)
+    owned=[external/"StremioPLWebif.pyc",external/"StremioPLWebif.pyo",cache/"StremioPLWebif.cpython-312.pyc"]
+    other=[external/"OtherPlugin.pyc",cache/"OtherPlugin.cpython-312.pyc",external/"StremioPLWebif.py"]
+    for file in owned+other:
+        file.write_bytes(b"fixture")
+    script=Path(d)/"postinst"
+    script.write_bytes(build.POSTINST)
+    subprocess.run(["sh",str(script)],env=dict(os.environ,IPKG_INSTROOT=d),check=True)
+    assert not any(file.exists() for file in owned)
+    assert all(file.exists() for file in other)
+print("External hook cache cleanup preserves other plugins and source OK")
