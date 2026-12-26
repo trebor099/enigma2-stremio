@@ -141,15 +141,20 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply("Forbidden",403)
                 return
             message=perform(values,self.server.csrf)
-        except (ValueError,TypeError,UnicodeError):
-            message=L("Invalid form.","Nieprawidłowy formularz.")
-        except client.Problem as exc:
-            message=str(exc)
-        except OSError:
-            message=L("Could not save setting.","Nie można zapisać ustawienia.")
-        except Exception:
-            message=L("Operation failed.","Operacja nie powiodła się.")
+        except Exception as exc:
+            message=error_message(exc)
         self.reply(page(self.server.csrf,message))
+
+
+def error_message(exc):
+    """Expose only known sanitized service errors, never raw exception paths or URLs."""
+    if isinstance(exc,client.Problem):
+        return str(exc)
+    if isinstance(exc,(ValueError,TypeError,UnicodeError)):
+        return L("Invalid form.","Nieprawidłowy formularz.")
+    if isinstance(exc,OSError):
+        return L("Could not save setting.","Nie można zapisać ustawienia.")
+    return L("Operation failed. Error type: ","Operacja nie powiodła się. Typ błędu: ")+type(exc).__name__
 
 
 def perform(values,csrf):
@@ -180,6 +185,10 @@ def perform(values,csrf):
     elif action in ("add","test_manifest","torrentio"):
         if val("confirm")!="yes": raise ValueError()
         url={"test_manifest":TEST_MANIFEST,"torrentio":TORRENTIO}.get(action,val("value"))
+        url=addons.manifest_url(url)
+        previous=next((r for r in addons.entries() if r["url"]==url),None)
+        if previous is not None:
+            return L("Add-on already enabled.","Dodatek jest już włączony.") if previous.get("enabled") else L("Add-on already saved. Use Enable.","Dodatek jest już zapisany. Wybierz Włącz.")
         addons.add(addons.inspect(url))
     elif action in ("toggle","remove","test"):
         rows=addons.entries()
@@ -231,8 +240,11 @@ def page(csrf,message="",path="/"):
             form("remove",hidden(ref(row,csrf))+button(L("Remove","Usuń"))))
     trust=L("I trust this add-on and authorize requests to it.","Ufam temu dodatkowi i zezwalam na połączenia.")
     add=form("add",'<label>'+esc(L("Manifest URL","Adres manifestu"))+'<input name="value" type="password" autocomplete="off" placeholder="https://…/manifest.json" maxlength="8192" required></label>'+confirm(trust)+button(L("Add manifest","Dodaj manifest")))
-    add+=form("test_manifest",confirm(trust)+button(L("Add test manifest","Dodaj manifest testowy")))
-    add+=form("torrentio",confirm(trust)+button(L("Add Torrentio without account","Dodaj Torrentio bez konta")))
+    known={row["url"] for row in addons.entries()}
+    if TEST_MANIFEST not in known:
+        add+=form("test_manifest",confirm(trust)+button(L("Add test manifest","Dodaj manifest testowy")))
+    if TORRENTIO not in known:
+        add+=form("torrentio",confirm(trust)+button(L("Add Torrentio without account","Dodaj Torrentio bez konta")))
     return """<!doctype html><html lang="%s"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>StremioPL</title>
 <style>body{margin:0;background:#101827;color:#eef3f8;font:16px system-ui,sans-serif}main{max-width:920px;margin:auto;padding:28px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}h1{color:#79e4c4;margin:0;font-size:28px}h2{font-size:20px;margin-top:0}section{background:#1b2638;border:1px solid #334259;border-radius:12px;padding:20px;margin:14px 0}form,.provider,.setting{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}.provider,.setting{justify-content:space-between;border-top:1px solid #334259;padding:12px 0}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions form{margin:0}input,select,button{font:inherit;border:1px solid #476078;border-radius:6px;padding:10px;background:#101827;color:#eef3f8}button{background:#166346;cursor:pointer}label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}small{display:block;color:#a8bed0}p{line-height:1.55}.notice{border-left:4px solid #79e4c4;padding:12px;background:#1d3c3b}@media(max-width:600px){main{padding:14px}input:not([type=checkbox]){max-width:100%%;box-sizing:border-box}}</style>
 <main><header><h1>StremioPL</h1><span>v%s</span></header>%s<section><h2>%s</h2>%s%s%s</section><section><h2>Real-Debrid</h2><p>%s</p>%s</section><section><h2>%s</h2>%s%s<p>%s</p></section><section><h2>%s</h2>%s</section><p>%s</p></main></html>"""%(

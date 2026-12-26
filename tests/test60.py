@@ -129,3 +129,17 @@ with patch.dict(sys.modules, {
     resource.render_GET(req)
     assert req.status==403
 print("OpenWebif resource mock: HTTPS-only, expiring pairing, secure cookie and CSRF OK")
+
+# Duplicate manifest is idempotent; known safe error details survive OpenWebif.
+with TemporaryDirectory() as d, patch.object(addons,"PATH",d+"/addons"), patch.object(i18n,"PATH",d+"/language"):
+    row={"url":addons.TORRENTIO_MANIFEST,"name":"torrentio.strem.fun","enabled":True,"types":["movie","series"]}
+    addons.add(row)
+    with patch.object(addons,"inspect") as inspect:
+        assert web.perform({"action":["torrentio"],"confirm":["yes"]},"nonce")=="Add-on already enabled."
+        inspect.assert_not_called()
+    addons.change(row["url"],"toggle")
+    assert web.perform({"action":["torrentio"],"confirm":["yes"]},"nonce")=="Add-on already saved. Use Enable."
+    assert "Add Torrentio without account" not in web.page("nonce")
+    assert web.error_message(addons.Problem("Add-on HTTP 429."))=="Add-on HTTP 429."
+    assert "private-token" not in web.error_message(RuntimeError("private-token"))
+print("Duplicate manifest handling and safe error messages OK")

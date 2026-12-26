@@ -129,6 +129,6 @@ class ConfigResource(Resource):
                 request.write(reply(request,ui.page(old["csrf"],result,path=PATH)))
             request.finish()
         def failed(failure):
-            return finish(ui.L("Operation failed.","Operacja nie powiodła się."))
-        deferToThread(ui.perform,values,old["csrf"]).addCallback(finish).addErrback(failed)
+            return finish(ui.error_message(failure.value))
+        deferToThread(ui.perform,values,old["csrf"]).addCallbacks(finish,failed)
         return NOT_DONE_YET
