@@ -15,7 +15,7 @@ Stremio PL is an independent Enigma2 plugin for browsing movies and series and p
 - Add trusted Stremio manifest URLs for compatible HTTPS movie and series streams; enable, disable, test or remove providers.
 - Select audio and subtitle tracks. Subtitle search and preferred audio follow the receiver language by default, with independent overrides.
 
-- Optional bilingual local web configuration through an authenticated SSH tunnel.
+- Optional bilingual web configuration through OpenWebif HTTPS or an authenticated SSH tunnel; view saved receiver settings and manage add-ons without exposing API keys.
 
 ## Installation
 

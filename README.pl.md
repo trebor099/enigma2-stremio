@@ -16,7 +16,7 @@ Stremio PL to niezależna wtyczka Enigma2 do przeglądania filmów i seriali ora
 - Konfigurowalne języki napisów i audio (domyślnie język dekodera).
 - Dodatki Stremio przez manifest.json: zgodne źródła HTTPS, włączanie, wyłączanie, testowanie i usuwanie.
 
-- Opcjonalny dwujęzyczny panel WWW przez uwierzytelniony tunel SSH.
+- Opcjonalny dwujęzyczny panel WWW przez OpenWebif HTTPS lub uwierzytelniony tunel SSH; podgląd zapisanej konfiguracji i zarządzanie dodatkami bez ujawniania kluczy API.
 
 ## Instalacja i aktualizacja
 
