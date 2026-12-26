@@ -2,11 +2,48 @@
 
 [English](INSTALL.md) | **Polski**
 
-[Strona projektu](README.md) · [Wydanie v0.4.9](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.4.9)
+[Strona projektu](README.pl.md) · [Wydanie v0.4.9](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.4.9)
 
 ## 1. Przygotowanie dekodera
 
 Potrzebujesz OpenPLi 10 z Pythonem 3, dostępu SSH i adresu IP dekodera. Adres sprawdzisz w ustawieniach sieci Enigma2. Przed zmianami wykonaj kopię ustawień dekodera. Jeśli aktualizujesz wtyczkę, zamknij ją. Konfiguracja w katalogu `/etc/enigma2` pozostanie na miejscu.
+
+### Wymagane pakiety
+
+Pakiet IPK w wersji 0.4.9 deklaruje poniższe dokładne nazwy zależności w polu Depends.
+
+| Pakiet (opkg) | Zastosowanie |
+|---|---|
+| `enigma2` | Interfejs dekodera i natywny odtwarzacz |
+| `python3-core` | Środowisko uruchomieniowe Python 3 |
+| `python3-json` | Obsługa odpowiedzi JSON z API katalogu i usług |
+| `python3-twisted-core` | Operacje sieciowe w tle |
+| `python3-netclient` | Moduły klienta HTTP i HTTPS |
+| `python3-crypt` | Obliczanie skrótów i weryfikacja sum kontrolnych |
+| `python3-compression` | Obsługa skompresowanych odpowiedzi i napisów |
+| `ca-certificates` | Weryfikacja certyfikatów TLS |
+
+Podczas instalacji opkg sprawdza pakiety i pobiera brakujące zależności z feedów skonfigurowanych w systemie dekodera. Może również pobrać zależności pośrednie. Jeśli nie można zainstalować wymaganego pakietu, instalacja wtyczki może się nie powieść. Wtyczka nie dodaje zewnętrznych feedów.
+
+### Zalecane pakiety odtwarzaczy
+
+| Pakiet (opkg) | Zastosowanie |
+|---|---|
+| `enigma2-plugin-systemplugins-serviceapp` | Obsługa zewnętrznych odtwarzaczy |
+| `gstplayer` | Odtwarzacz GStreamer, tryb 5001 |
+| `exteplayer3` | Odtwarzacz zewnętrzny, tryb 5002 |
+
+Pakiety te są zadeklarowane w polu Recommends. Opkg standardowo doinstalowuje brakujące zalecenia, jeśli są dostępne i system ich nie wyłącza. Tryb 4097 korzysta z natywnego odtwarzacza systemu. Tryby 5001 i 5002 wymagają ServiceApp oraz odpowiedniego odtwarzacza. Obsługa kodeków zależy od dekodera i systemu.
+
+### Sprawdzenie zainstalowanych pakietów
+
+Na dekoderze w sesji SSH wykonaj polecenie.
+
+```sh
+opkg list-installed | grep -E '^(enigma2|python3-core|python3-json|python3-twisted-core|python3-netclient|python3-crypt|python3-compression|ca-certificates|enigma2-plugin-systemplugins-serviceapp|gstplayer|exteplayer3) '
+```
+
+Brak danego pakietu na liście oznacza, że nie został wykazany jako zainstalowany. Do instalacji przez SSH potrzebne są również polecenia wget, mktemp i sha256sum. Jeśli pobieranie po HTTPS nie działa z powodu braku certyfikatów CA, zainstaluj ca-certificates z feedów systemu przed pobraniem IPK.
 
 ## 2. Instalacja lub aktualizacja bezpośrednio z GitHuba przez SSH
 
@@ -39,22 +76,22 @@ Ten sam zestaw poleceń służy do pierwszej instalacji i aktualizacji starszej 
 
 Jeżeli weryfikacja sumy kontrolnej się nie powiedzie, instalacja się nie rozpocznie. Jeśli brakuje sha256sum, doinstaluj odpowiednie narzędzie z feedu swojego systemu.
 
-### Dodatkowe odtwarzacze
+### Ręczne doinstalowanie opcjonalnych odtwarzaczy
 
-Pakiet IPK deklaruje wymagane biblioteki Pythona, certyfikaty TLS oraz Twisted jako zależności. Podczas instalacji opkg sprawdza pakiety i doinstalowuje brakujące z feedów systemu. ServiceApp, GstPlayer i ExtePlayer3 są pakietami zalecanymi, instalowanymi domyślnie, jeżeli są dostępne i system obsługuje zalecenia. Ich brak nie blokuje instalacji podstawowej wtyczki. Nie dodajemy zewnętrznych feedów.
-
-4097 to tryb domyślny. Przed testem 5001 lub 5002 sprawdź, czy obraz oferuje ServiceApp i odpowiedni odtwarzacz.
+Sprawdź, czy pakiety są dostępne w feedach systemu.
 
 ```sh
-opkg list-installed | grep -E '^(enigma2-plugin-systemplugins-serviceapp|gstplayer|exteplayer3) '
+opkg update
 opkg list | grep -E '^(enigma2-plugin-systemplugins-serviceapp|gstplayer|exteplayer3) '
 ```
 
-Jeżeli pakiety są dostępne, brakujące składniki możesz doinstalować na dekoderze.
+Jeśli wszystkie trzy pakiety są dostępne, możesz je w razie potrzeby doinstalować poleceniem.
 
 ```sh
 opkg install enigma2-plugin-systemplugins-serviceapp gstplayer exteplayer3
 ```
+
+Jeśli dostępne są tylko niektóre pakiety, zainstaluj pojedynczo dostępne brakujące składniki. Nazwy i dostępność pakietów mogą różnić się między obrazami systemu.
 
 Po instalacji i po zakończeniu nagrań wybierz w menu zasilania **Restart interfejsu graficznego**. Następnie otwórz **Menu → Wtyczki → Stremio PL**. Przy pierwszej instalacji interfejs jest po angielsku. Wybierz **Settings → Language** i naciśnij OK, aby przełączyć na polski. Wtyczka zachowa zapisany wybór po aktualizacji. Próbki znajdziesz w **Ustawienia → Test lokalny MKV i MP4**.
 

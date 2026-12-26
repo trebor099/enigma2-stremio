@@ -6,9 +6,55 @@
 
 A Python 3 Enigma2 image with opkg, the Python JSON and Twisted core packages, internet access, and a Real-Debrid account for RD streams are required. Local playback tests work without an account or internet access. OpenPLi 10 has been used in development. OpenATV has not yet been verified on a receiver, so installation and playback cannot be guaranteed there.
 
-The IPK declares required Python packages, TLS certificates and Twisted as dependencies. opkg checks installed packages and resolves missing dependencies from the receiver's configured feeds. ServiceApp, GstPlayer and ExtePlayer3 are recommended packages. opkg normally installs these when available and recommendations are enabled. Missing optional players do not prevent installation. A newer version of an already-installed component is not required by the plugin. No third-party feed is added.
+### Required packages
 
-Use the blue button to switch modes. Service mode 4097 uses the image's streaming player. Modes 5001 and 5002 depend on a working ServiceApp and compatible external players. Available modes and supported audio/video codecs vary by image and receiver.
+The version 0.4.9 IPK declares these exact package names in its Depends field.
+
+| Package (opkg) | Purpose |
+|---|---|
+| `enigma2` | Receiver interface and native player |
+| `python3-core` | Python 3 runtime |
+| `python3-json` | JSON responses from catalogue and service APIs |
+| `python3-twisted-core` | Background network operations |
+| `python3-netclient` | HTTP and HTTPS client modules |
+| `python3-crypt` | Hashing and checksum verification |
+| `python3-compression` | Compressed responses and subtitles |
+| `ca-certificates` | TLS certificate verification |
+
+opkg resolves missing required packages from the receiver's configured package feeds during installation. Related dependencies may also be installed. If a required package cannot be resolved, installation can fail. No external feed is added.
+
+### Recommended players
+
+| Package (opkg) | Purpose |
+|---|---|
+| `enigma2-plugin-systemplugins-serviceapp` | Enables external service players |
+| `gstplayer` | GStreamer-based player, service type 5001 |
+| `exteplayer3` | External player, service type 5002 |
+
+These packages are declared in Recommends. opkg normally installs missing recommendations when available and when recommendations are enabled. Service type 4097 uses the image's native streaming player and requires no additional player from this table. Modes 5001 and 5002 require ServiceApp and the corresponding player. Switch modes using the blue button. Codec support depends on the receiver and image.
+
+### Check the receiver's installed packages
+
+Run this command on the receiver via SSH.
+
+```sh
+opkg list-installed | grep -E '^(enigma2|python3-core|python3-json|python3-twisted-core|python3-netclient|python3-crypt|python3-compression|ca-certificates|enigma2-plugin-systemplugins-serviceapp|gstplayer|exteplayer3) '
+```
+
+A missing line means the corresponding package was not listed as installed. To check whether the optional players are available from the system feeds, run the following.
+
+```sh
+opkg update
+opkg list | grep -E '^(enigma2-plugin-systemplugins-serviceapp|gstplayer|exteplayer3) '
+```
+
+If all three packages are available and you want to install the optional players manually, run:
+
+```sh
+opkg install enigma2-plugin-systemplugins-serviceapp gstplayer exteplayer3
+```
+
+If only some are available, install the available missing packages individually. Package names and availability can differ between images. The SSH installation procedure also requires wget, mktemp and sha256sum on the receiver. If HTTPS downloads fail due to missing CA certificates, install ca-certificates from your image's feeds before downloading the IPK.
 
 ## Install or update directly from GitHub over SSH
 
