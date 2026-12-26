@@ -1,0 +1,9 @@
+{
+  "streams": [
+    {
+      "name": "StremioPL test",
+      "title": "CC0 sample video (not the film)",
+      "url": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
+    }
+  ]
+}

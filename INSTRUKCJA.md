@@ -141,6 +141,22 @@ W **Ustawienia → Dodatki Stremio → Dodaj manifest Stremio** wpisz skonfiguro
 
 Adresy manifestów mogą zawierać dane dostępu i są przechowywane lokalnie w /etc/enigma2/stremiopl.addons.json (uprawnienia 600). Korzystaj z zaufanych dostawców, nie udostępniaj konfiguracji, adresów odtwarzania ani logów z danymi konta. Dodatek otrzymuje identyfikator tytułu tylko po jego wybraniu. Wtyczka nie przekazuje klucza RD do dodatkowych dostawców.
 
+### Test manifestu bez konta
+
+Użyj testowego manifestu projektu, który nie wymaga żadnego klucza API:
+
+```text
+https://raw.githubusercontent.com/trebor099/enigma2-stremio/main/tests/manifest/manifest.json
+```
+
+1. Wejdź w **Ustawienia → Dodatki Stremio → Dodaj manifest Stremio…**, wpisz adres i potwierdź.
+2. Wybierz zapisany dodatek `raw.githubusercontent.com`, następnie **Test połączenia z dodatkiem**. Oczekiwany komunikat: **Połączenie z dodatkiem OK.**
+3. Wróć do głównego menu i wyszukaj **The Kid (1921)** (IMDb `tt0012349`). Tytuł służy wyłącznie jako identyfikator testowy; manifest odtwarza krótki [przykładowy materiał CC0 z MDN](https://interactive-examples.mdn.mozilla.net/pages/tabbed/video.html), a nie film.
+4. Wybierz dostawcę testowego i **Źródło HTTPS 1**. Sprawdź odtwarzanie MP4 bez konta RD. Do odrębnego sprawdzenia MKV i dźwięku służy **Ustawienia → Test lokalny MKV i MP4**.
+5. Wyłącz dodatek i sprawdź, czy znika z listy dostawców. Włącz go ponownie i sprawdź, czy ustawienie pozostaje aktywne po restarcie Enigmy2. Po teście możesz usunąć dodatek.
+
+W przypadku dostawcy wymagającego konta, np. AllDebrid, skonfiguruj zaufany i zgodny dodatek Stremio przy użyciu własnego konta, a następnie skopiuj gotowy adres manifestu do StremioPL. Osobny klient API AllDebrid nie jest potrzebny, jeśli dodatek zwraca bezpośrednie źródła HTTPS. Nie publikuj adresów manifestów zawierających klucze API. Pomyślny test manifestu nie potwierdza jeszcze działania odtwarzania ani zgodności mechanizmu rozwiązywania adresów z konkretnym dostawcą. Korzystaj wyłącznie z zaufanych dodatków.
+
 ## 4. Obsługa pilotem
 
 | Przycisk | W katalogu | Podczas odtwarzania |

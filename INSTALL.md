@@ -105,6 +105,22 @@ In **Settings → Stremio add-ons → Add Stremio manifest**, enter the configur
 
 Manifest URLs can contain private credentials; they are stored locally in /etc/enigma2/stremiopl.addons.json (mode 600). Use trusted providers only, avoid sharing configuration or playback URLs, and do not publish account data or logs. Add-ons receive selected title IDs only when selected. The plugin does not share the existing RD token with additional providers.
 
+### Test a manifest without an account
+
+Use the project's read-only test manifest:
+
+```text
+https://raw.githubusercontent.com/trebor099/enigma2-stremio/main/tests/manifest/manifest.json
+```
+
+1. In **Settings → Stremio add-ons → Add Stremio manifest…**, enter the address and confirm.
+2. Select the saved `raw.githubusercontent.com` provider, then **Test add-on connection**. It should report **Add-on connection OK.**
+3. Return to the home screen and search for **The Kid (1921)** (IMDb `tt0012349`). The title is used solely as a test identifier; the fixture plays a short [CC0 MDN example video](https://interactive-examples.mdn.mozilla.net/pages/tabbed/video.html), not the movie.
+4. Select the test provider and **HTTPS source 1**. Confirm that the MP4 sample plays; no RD or other debrid account is needed. Use Settings → Local MKV and MP4 player test to check the built-in MKV and audio samples separately.
+5. Disable the add-on and confirm it is no longer offered, then re-enable it and check persistence after restarting Enigma2. Remove it when finished.
+
+For a real account-backed provider such as AllDebrid, configure a trusted compatible Stremio add-on with your own account, then copy its configured manifest URL into StremioPL. No separate AllDebrid API client is required for add-ons returning direct HTTPS media links. Do not copy your manifest URL into public issues or messages. A successful connection test verifies only the manifest; provider-specific playback, resolver URLs, and any account-dependent functionality still require testing. Do not add a manifest containing credentials unless you trust the provider.
+
 ## Check playback
 
 Under Settings, choose the local MKV and MP4 player test. Try the installed player modes, confirm picture and sound, and use your remote's audio and subtitle controls. A local test cannot establish whether a particular online file or codec will play.

@@ -1,0 +1,11 @@
+{
+  "id": "org.stremiopl.test",
+  "version": "1.0.0",
+  "name": "StremioPL HTTPS test",
+  "description": "Plays a short CC0 MDN sample, not the selected movie. No account needed.",
+  "resources": [
+    {"name": "stream", "types": ["movie"], "idPrefixes": ["tt0012349"]}
+  ],
+  "types": ["movie"],
+  "catalogs": []
+}
