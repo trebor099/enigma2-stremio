@@ -8,7 +8,7 @@ A Python 3 Enigma2 image with opkg, the Python JSON and Twisted core packages, i
 
 ### Required packages
 
-The version 0.6.0 IPK declares these exact package names in its Depends field.
+The version 0.6.1 IPK declares these exact package names in its Depends field.
 
 | Package (opkg) | Purpose |
 |---|---|
@@ -69,7 +69,7 @@ Close the plugin before updating. Paste the following block into the receiver's 
 
 ```sh
 (
-  version=0.6.0
+  version=0.6.1
   base="https://github.com/trebor099/enigma2-stremio/releases/download/v$version"
   package="StremioPL_${version}_all.ipk"
   dir=$(mktemp -d /tmp/stremiopl.XXXXXX) || exit 1
@@ -122,7 +122,7 @@ https://raw.githubusercontent.com/trebor099/enigma2-stremio/main/tests/manifest/
 
 For a real account-backed provider such as AllDebrid, configure a trusted compatible Stremio add-on with your own account, then copy its configured manifest URL into StremioPL. No separate AllDebrid API client is required for add-ons returning direct HTTPS media links. Do not copy your manifest URL into public issues or messages. A successful connection test verifies only the manifest; provider-specific playback, resolver URLs, and any account-dependent functionality still require testing. Do not add a manifest containing credentials unless you trust the provider.
 
-## Web configuration (0.6.0)
+## Web configuration (0.6.1)
 
 The optional PL/EN web panel shares settings with the TV plugin. Choose OpenWebif HTTPS (see below) or the standalone SSH fallback. The standalone server listens only on receiver loopback and never starts at boot. Both sessions expire after 15 minutes and stop when the plugin is closed.
 
@@ -145,7 +145,7 @@ OpenWebif has an [external web-resource registration mechanism](https://github.c
 
 ### Torrentio without a premium account
 
-Choose **Settings → Stremio add-ons → Add Torrentio without account** (also in the web panel) and confirm the trust prompt. This adds the public manifest without passing the RD key. Only compatible direct HTTPS sources are playable. When the add-on returns torrent-only `infoHash` sources, a separate streaming engine is required. Version 0.6.0 does not include or install such an engine; premium-free torrent playback is not implemented. Use authorized media only.
+Choose **Settings → Stremio add-ons → Add Torrentio without account** (also in the web panel) and confirm the trust prompt. This adds the public manifest without passing the RD key. Only compatible direct HTTPS sources are playable. When the add-on returns torrent-only `infoHash` sources, a separate streaming engine is required. Version 0.6.1 does not include or install such an engine; premium-free torrent playback is not implemented. Use authorized media only.
 
 ## Check playback
 

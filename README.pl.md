@@ -22,7 +22,7 @@ Stremio PL to niezależna wtyczka Enigma2 do przeglądania filmów i seriali ora
 
 Zobacz [wymagane pakiety i zalecane odtwarzacze](INSTRUKCJA.md#wymagane-pakiety). Pakiet IPK deklaruje zależności obsługiwane przez opkg.
 
-[Pobierz wersję testową 0.6.0](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.6.0) lub wykonaj polecenia z [polskiej instrukcji instalacji](INSTRUKCJA.md). Pakiet można pobrać i zainstalować bezpośrednio przez SSH. Od wersji 0.4.7 kolejne aktualizacje można instalować w ustawieniach wtyczki.
+[Pobierz wersję testową 0.6.1](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.6.1) lub wykonaj polecenia z [polskiej instrukcji instalacji](INSTRUKCJA.md). Pakiet można pobrać i zainstalować bezpośrednio przez SSH. Od wersji 0.4.7 kolejne aktualizacje można instalować w ustawieniach wtyczki.
 
 ## Rozwój projektu
 

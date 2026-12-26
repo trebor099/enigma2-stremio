@@ -2,7 +2,7 @@
 import hmac
 import secrets
 import time
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlsplit
 from twisted.web.resource import Resource
 from twisted.web.server import NOT_DONE_YET
 from twisted.internet.threads import deferToThread
@@ -22,7 +22,7 @@ def start():
     global state
     if not active():
         state={"pin":"%08d"%secrets.randbelow(100000000),"deadline":time.monotonic()+900,
-               "csrf":secrets.token_urlsafe(24),"session":None,"failures":0,"busy":False}
+               "csrf":secrets.token_urlsafe(24),"pair":secrets.token_urlsafe(24),"session":None,"failures":0,"busy":False}
     return state["pin"]
 
 
@@ -35,7 +35,7 @@ def headers(request):
     for name,value in {
         "Content-Type":"text/html; charset=utf-8",
         "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff",
-        "X-Frame-Options":"DENY", "Referrer-Policy":"no-referrer",
+        "X-Frame-Options":"DENY", "Referrer-Policy":"same-origin",
         "Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
     }.items():
         request.setHeader(name.encode(),value.encode())
@@ -53,7 +53,21 @@ def note(en,pl,body=""):
 
 def login(request):
     return note("Enter the access code displayed on the receiver.","Wpisz kod dostępu wyświetlony na dekoderze.",
-        '<form method="post" action="/stremiopl"><input type="hidden" name="action" value="pair"><input name="pin" type="password" inputmode="numeric" pattern="[0-9]{8}" required maxlength="8" autocomplete="off"><button type="submit">'+ui.esc(ui.L("Connect","Połącz"))+'</button></form>')
+        '<form method="post" action="/stremiopl"><input type="hidden" name="action" value="pair"><input type="hidden" name="csrf" value="'+ui.esc(state["pair"])+'"><input name="pin" type="password" inputmode="numeric" pattern="[0-9]{8}" required maxlength="8" autocomplete="off"><button type="submit">'+ui.esc(ui.L("Connect","Połącz"))+'</button></form>')
+
+
+def same_origin(host,origin):
+    if not host or not origin: return False
+    try:
+        if isinstance(host,bytes): host=host.decode("ascii")
+        if isinstance(origin,bytes): origin=origin.decode("ascii")
+        a,b=urlsplit("https://"+host),urlsplit(origin)
+        return bool(a.hostname and b.hostname and not a.username and not b.username and
+                    not a.path and not a.query and not a.fragment and
+                    not b.path and not b.query and not b.fragment and
+                    b.scheme=="https" and a.hostname==b.hostname and (a.port or 443)==(b.port or 443))
+    except (ValueError,TypeError,UnicodeError):
+        return False
 
 
 def authenticated(request):
@@ -80,20 +94,23 @@ class ConfigResource(Resource):
         host=request.getHeader("host")
         origin=request.getHeader("origin")
         content_type=request.getHeader("content-type") or ""
-        if not host or origin!="https://"+host or content_type.split(";")[0]!="application/x-www-form-urlencoded":
-            return reply(request,"Forbidden",403)
+        if not same_origin(host,origin) or content_type.split(";")[0].strip().lower()!="application/x-www-form-urlencoded":
+            return reply(request,ui.L("Forbidden: unexpected form origin. Reload the HTTPS panel.","Odmowa: nieprawidłowe pochodzenie formularza. Odśwież panel HTTPS."),403)
         try:
             n=int(request.getHeader("content-length") or "0")
             if not 0<n<=20000: raise ValueError()
+            request.content.seek(0)
             values=parse_qs(request.content.read(n).decode(), keep_blank_values=True, max_num_fields=12)
         except (ValueError,TypeError,UnicodeError):
             return reply(request,"Invalid form",400)
         old=state
         if values.get("action",[""])[0]=="pair":
+            if not hmac.compare_digest(values.get("csrf",[""])[0].encode(),old["pair"].encode()):
+                return reply(request,ui.L("Invalid pairing form. Reload the page.","Nieprawidłowy formularz parowania. Odśwież stronę."),403)
             if old["session"] is not None or not hmac.compare_digest(values.get("pin",[""])[0].encode(),old["pin"].encode()):
                 old["failures"]+=1
                 if old["failures"]>=8: stop()
-                return reply(request,"Invalid or expired code",403)
+                return reply(request,ui.L("Invalid or expired code. Restart Web configuration and reload the page.","Nieprawidłowy lub wygasły kod. Uruchom ponownie konfigurację WWW i odśwież stronę."),403)
             old["session"]=secrets.token_urlsafe(32)
             old["pin"]=""
             request.setHeader(b"Set-Cookie",(COOKIE+"="+old["session"]+"; Path=/stremiopl; Secure; HttpOnly; SameSite=Strict; Max-Age=900").encode())

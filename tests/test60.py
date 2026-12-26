@@ -99,9 +99,19 @@ with patch.dict(sys.modules, {
     req=Request()
     body=resource.render_GET(req)
     assert req.status==200 and b'name="pin"' in body
-    req=Request(fields={"action":"pair","pin":ow.state["pin"]},origin="https://malicious.test")
-    assert resource.render_POST(req)==b"Forbidden"
+    assert req.out[b"Referrer-Policy"]==b"same-origin"
+    assert ow.state["pair"].encode() in body
+    assert ow.same_origin("receiver:443","https://receiver")
+    assert not ow.same_origin("receiver","null")
+    assert not ow.same_origin("receiver","https://malicious.test")
+    assert not ow.same_origin("receiver","http://receiver")
+    req=Request(fields={"action":"pair","pin":ow.state["pin"],"csrf":ow.state["pair"]},origin="https://malicious.test")
+    resource.render_POST(req)
+    assert req.status==403
     req=Request(fields={"action":"pair","pin":ow.state["pin"]})
+    resource.render_POST(req)
+    assert req.status==403
+    req=Request(fields={"action":"pair","pin":ow.state["pin"],"csrf":ow.state["pair"]})
     body=resource.render_POST(req)
     assert req.status==200 and b'action="/stremiopl"' in body
     assert b"Secure; HttpOnly; SameSite=Strict" in req.out[b"Set-Cookie"]

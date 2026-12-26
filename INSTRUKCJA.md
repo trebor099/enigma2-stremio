@@ -1,8 +1,8 @@
-# Stremio PL 0.6.0 • instalacja i obsługa
+# Stremio PL 0.6.1 • instalacja i obsługa
 
 [English](INSTALL.md) | **Polski**
 
-[Strona projektu](README.pl.md) · [Wydanie v0.6.0](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.6.0)
+[Strona projektu](README.pl.md) · [Wydanie v0.6.1](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.6.1)
 
 ## 1. Przygotowanie dekodera
 
@@ -10,7 +10,7 @@ Potrzebujesz OpenPLi 10 z Pythonem 3, dostępu SSH i adresu IP dekodera. Adres s
 
 ### Wymagane pakiety
 
-Pakiet IPK w wersji 0.6.0 deklaruje poniższe dokładne nazwy zależności w polu Depends.
+Pakiet IPK w wersji 0.6.1 deklaruje poniższe dokładne nazwy zależności w polu Depends.
 
 | Pakiet (opkg) | Zastosowanie |
 |---|---|
@@ -58,7 +58,7 @@ Wklej poniższy blok w sesji SSH dekodera. Polecenia pobiorą pakiet i sumę kon
 
 ```sh
 (
-  version=0.6.0
+  version=0.6.1
   base="https://github.com/trebor099/enigma2-stremio/releases/download/v$version"
   package="StremioPL_${version}_all.ipk"
   dir=$(mktemp -d /tmp/stremiopl.XXXXXX) || exit 1
@@ -158,7 +158,7 @@ https://raw.githubusercontent.com/trebor099/enigma2-stremio/main/tests/manifest/
 
 W przypadku dostawcy wymagającego konta, np. AllDebrid, skonfiguruj zaufany i zgodny dodatek Stremio przy użyciu własnego konta, a następnie skopiuj gotowy adres manifestu do StremioPL. Osobny klient API AllDebrid nie jest potrzebny, jeśli dodatek zwraca bezpośrednie źródła HTTPS. Nie publikuj adresów manifestów zawierających klucze API. Pomyślny test manifestu nie potwierdza jeszcze działania odtwarzania ani zgodności mechanizmu rozwiązywania adresów z konkretnym dostawcą. Korzystaj wyłącznie z zaufanych dodatków.
 
-## Konfiguracja WWW (0.6.0)
+## Konfiguracja WWW (0.6.1)
 
 Opcjonalny panel WWW PL/EN korzysta ze wspólnych ustawień wtyczki. Wybierz OpenWebif HTTPS (patrz niżej) lub niezależny tryb awaryjny przez SSH. Niezależny serwer nasłuchuje tylko na interfejsie lokalnym i nie startuje automatycznie. Obie sesje wygasają po 15 minutach i zatrzymują się po zamknięciu wtyczki.
 
@@ -181,7 +181,7 @@ OpenWebif ma [mechanizm rejestracji zewnętrznych zasobów WWW](https://github.c
 
 ### Torrentio bez konta premium
 
-W **Ustawienia → Dodatki Stremio → Dodaj Torrentio bez konta** (także w panelu WWW) potwierdź komunikat zaufania. Opcja dodaje publiczny manifest bez przekazywania klucza RD. Odtwarzane są wyłącznie zgodne bezpośrednie źródła HTTPS. Jeżeli dodatek zwróci źródła wyłącznie torrentowe (`infoHash`), wymagany jest osobny silnik strumieniowania. Wersja 0.6.0 nie instaluje ani nie zawiera silnika torrentów; odtwarzanie takich źródeł bez konta premium nie zostało wdrożone. Korzystaj z materiałów, do których masz uprawnienia.
+W **Ustawienia → Dodatki Stremio → Dodaj Torrentio bez konta** (także w panelu WWW) potwierdź komunikat zaufania. Opcja dodaje publiczny manifest bez przekazywania klucza RD. Odtwarzane są wyłącznie zgodne bezpośrednie źródła HTTPS. Jeżeli dodatek zwróci źródła wyłącznie torrentowe (`infoHash`), wymagany jest osobny silnik strumieniowania. Wersja 0.6.1 nie instaluje ani nie zawiera silnika torrentów; odtwarzanie takich źródeł bez konta premium nie zostało wdrożone. Korzystaj z materiałów, do których masz uprawnienia.
 
 ## 4. Obsługa pilotem
 
