@@ -1,6 +1,6 @@
 # Stremio PL dla Enigma2
 
-**0.4.3 · prywatna wersja testowa · OpenPLi 10**
+**0.4.3 · OpenPLi 10**
 
 [Instalator IPK i suma SHA-256](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.4.3) · [Instrukcja instalacji i obsługi](INSTRUKCJA.md) · [Zgłoszenia](https://github.com/trebor099/enigma2-stremio/issues)
 
@@ -21,16 +21,3 @@ Po instalacji wybierz **Menu → Wtyczki → Stremio PL → Test lokalny MKV i M
 Używaj materiałów, do których masz uprawnienia. Projekt nie dostarcza filmów komercyjnych, kont ani kluczy. Funkcje sieciowe zależą od dostępności zewnętrznych usług. Przed włączeniem Torrentio RD przeczytaj [informacje o przekazywaniu klucza](INSTRUKCJA.md#torrentio-rd).
 
 W zgłoszeniach podaj model, wersję OpenPLi, wersję wtyczki, tryb odtwarzania i kroki odtworzenia błędu. Usuń tokeny, prywatne adresy URL i dane konta. Nie dodawaj kopii katalogu konfiguracyjnego dekodera.
-
-## Praca ze źródłami
-
-W katalogu głównym repozytorium na macOS lub Linuksie z Pythonem 3.9 lub nowszym wykonaj
-
-```sh
-sh test.sh
-python3 build.py
-```
-
-Skrypt tworzy `dist/StremioPL_0.4.3_all.ipk` z jawnej listy modułów i dwóch próbek. Sumę kontrolną z wydania porównuj z pobranym instalatorem. Przy lokalnej kompilacji sposób pakowania może zmienić sumę całego archiwum.
-
-Testy korzystają z symulacji Enigmy i odpowiedzi usług. Sprawdzają m.in. wybór źródeł, przekierowania, błędy API, układ ekranu, napisy i wznowienie. Pilot, dźwięk, dekodowanie i przewijanie sprawdzamy na sprzęcie według [listy kontrolnej](INSTRUKCJA.md#testy).
