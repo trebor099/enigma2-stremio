@@ -160,7 +160,7 @@ W przypadku dostawcy wymagającego konta, np. AllDebrid, skonfiguruj zaufany i z
 
 ## Konfiguracja WWW (0.6.2)
 
-Opcjonalny panel WWW PL/EN korzysta ze wspólnych ustawień wtyczki. Wybierz OpenWebif HTTPS (patrz niżej) lub niezależny tryb awaryjny przez SSH. Niezależny serwer nasłuchuje tylko na interfejsie lokalnym i nie startuje automatycznie. Obie sesje wygasają po 15 minutach i zatrzymują się po zamknięciu wtyczki.
+Opcjonalny panel WWW PL/EN korzysta ze wspólnych ustawień wtyczki. Po zalogowaniu sekcja Aktualna konfiguracja pokazuje zapisany język interfejsu, preferencje napisów i audio, odtwarzacz, stan aktywacji RD i tokena oraz liczbę dodatków. Lista dodatków pokazuje zapisane manifesty, stan włączenia i obsługiwane typy materiałów; prywatne ścieżki konfiguracji i tokeny pozostają ukryte. Przyciski testowania sprawdzają rzeczywiste połączenie. Wybierz OpenWebif HTTPS (patrz niżej) lub niezależny tryb awaryjny przez SSH. Niezależny serwer nasłuchuje tylko na interfejsie lokalnym i nie startuje automatycznie. Obie sesje wygasają po 15 minutach i zatrzymują się po zamknięciu wtyczki.
 
 1. Na dekoderze wybierz **Ustawienia → Konfiguracja WWW → Tryb awaryjny – tunel SSH**. Zapisz wyświetlony ośmiocyfrowy kod i pozostaw wtyczkę otwartą.
 2. Na komputerze uruchom polecenie, zastępując ADRES_IP adresem dekodera. Nie zamykaj terminala SSH.

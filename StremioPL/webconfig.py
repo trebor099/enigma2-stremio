@@ -2,11 +2,12 @@
 import base64
 import hmac
 import html
+import os
 import secrets
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Event, Thread, Lock
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlsplit
 from . import addons, client, i18n, preferences, torrentio, updater
 from .version import VERSION
 
@@ -225,32 +226,72 @@ def page(csrf,message="",path="/"):
     def select(action,rows,selected):
         opts="".join('<option value="%s"%s>%s</option>'%(esc(value)," selected" if value==selected else "",esc(label)) for label,value in rows)
         return form(action,'<select name="value" aria-label="'+esc(action)+'">'+opts+'</select>'+button(L("Save","Zapisz")))
-    language = select("language",[("English","en"),("Polski","pl")],i18n.language())
-    prefs = "".join('<div class="setting"><strong>'+esc(title)+'</strong>'+select(kind,preferences.choices(kind),preferences.get(kind))+'</div>' for kind,title in (("subtitles",L("Subtitles","Napisy")),("audio",L("Preferred audio","Preferowane audio"))))
-    modes=select("player",[(str(v),str(v)) for v in (4097,5001,5002)],str(preferences.player()))
-    rd = form("token",'<label>'+esc(L("Replace RD token","Zmień token RD"))+'<input autocomplete="new-password" type="password" name="value" required maxlength="512"></label>'+button(L("Save token","Zapisz token")))
-    rd += form("rd_off",button(L("Disconnect","Odłącz"))) if torrentio.enabled() else form("rd_on",confirm(L("I trust Torrentio with my RD token.","Ufam Torrentio i zezwalam na użycie tokena RD."))+button(L("Connect","Połącz")))
-    rd += form("rd_test",button(L("Test RD","Test RD"))) if torrentio.enabled() else ""
+    configured = addons.entries()
+    known = {row["url"] for row in configured}
+    enabled = sum(bool(row.get("enabled")) for row in configured)
+    ui_language = i18n.language()
+    player = preferences.player()
+    rd_enabled = torrentio.enabled()
+    try:
+        torrentio.token()
+        token_valid = True
+        token_status = L("Saved (hidden)", "Zapisany (ukryty)")
+    except client.Problem:
+        token_valid = False
+        token_status = (L("Saved but invalid or unreadable", "Zapisany, ale nieprawidłowy lub niedostępny")
+                        if os.path.isfile(client.KEY) else L("Not configured", "Nieskonfigurowany"))
+    rd_status = (L("Enabled in settings", "Włączony w ustawieniach") if rd_enabled and token_valid else
+                 L("Enabled, token requires attention", "Włączony, token wymaga sprawdzenia") if rd_enabled else
+                 L("Disconnected", "Odłączony"))
+    media = [(kind, title, preferences.get(kind)) for kind,title in (
+        ("subtitles", L("Subtitles", "Napisy")), ("audio", L("Preferred audio", "Preferowane audio")))]
+    snapshot = [(L("Interface language", "Język interfejsu"), "Polski" if ui_language == "pl" else "English")]
+    snapshot += [(title, preferences.label(value, kind)) for kind,title,value in media]
+    snapshot += [(L("Player", "Odtwarzacz"), str(player)),
+                 ("Real-Debrid", rd_status),
+                 (L("RD token", "Token RD"), token_status),
+                 (L("Add-ons enabled / saved", "Dodatki włączone / zapisane"), "%d / %d" % (enabled, len(configured)))]
+    summary = '<dl class="snapshot">' + "".join(
+        '<div><dt>%s</dt><dd>%s</dd></div>' % (esc(label), esc(value)) for label,value in snapshot) + '</dl>'
+    summary += '<p><small>'+esc(L("Saved receiver settings. Use Test RD or Test to verify a live connection.",
+                                "Zapisana konfiguracja dekodera. Użyj Test RD lub Test, aby sprawdzić połączenie."))+'</small></p>'
+    language = '<div class="setting"><strong>'+esc(L("Interface language","Język interfejsu"))+'</strong>'+select("language",[("English","en"),("Polski","pl")],ui_language)+'</div>'
+    prefs = "".join('<div class="setting"><strong>'+esc(title)+'</strong>'+select(kind,preferences.choices(kind),value)+'</div>' for kind,title,value in media)
+    modes='<div class="setting"><strong>'+esc(L("Player","Odtwarzacz"))+'</strong>'+select("player",[(str(v),str(v)) for v in (4097,5001,5002)],str(player))+'</div>'
+    rd = form("token",'<label>'+esc(L("Replace RD token","Zmień token RD") if token_valid else L("Enter RD token","Wprowadź token RD"))+'<input autocomplete="new-password" type="password" name="value" required maxlength="512"></label>'+button(L("Save token","Zapisz token")))
+    if rd_enabled:
+        rd += form("rd_off",button(L("Disconnect","Odłącz")))
+        rd += form("rd_test",button(L("Test RD","Test RD"))) if token_valid else ""
+    elif token_valid:
+        rd += form("rd_on",confirm(L("I trust Torrentio with my RD token.","Ufam Torrentio i zezwalam na użycie tokena RD."))+button(L("Connect","Połącz")))
     rows=""
-    for index,row in enumerate(addons.entries(),1):
-        rows+='<div class="provider"><div><strong>%s. %s</strong><small>%s</small></div><div class="actions">%s%s%s</div></div>'%(
-            index,esc(row["name"]),esc(L("Enabled","Włączony") if row.get("enabled") else L("Disabled","Wyłączony")),
+    for index,row in enumerate(configured,1):
+        active = bool(row.get("enabled"))
+        host = urlsplit(row["url"]).hostname
+        # Only known public presets expose their full URL; custom manifest paths may contain keys.
+        address = row["url"] if row["url"] in (TORRENTIO, TEST_MANIFEST) else "https://"+host+"/…/manifest.json"
+        types = ", ".join(label for kind,label in (("movie",L("Movies","Filmy")),("series",L("Series","Seriale"))) if kind in row["types"])
+        rows+='<div class="provider"><div><strong>%s. %s</strong><small class="%s">%s</small><small>%s</small><small class="address">%s</small></div><div class="actions">%s%s%s</div></div>'%(
+            index,esc(host),"enabled" if active else "disabled",esc(L("Enabled","Włączony") if active else L("Disabled","Wyłączony")),
+            esc(types),esc(address),
             form("test",hidden(ref(row,csrf))+button(L("Test","Test"))),
-            form("toggle",hidden(ref(row,csrf))+button(L("Disable","Wyłącz") if row.get("enabled") else L("Enable","Włącz"))),
+            form("toggle",hidden(ref(row,csrf))+button(L("Disable","Wyłącz") if active else L("Enable","Włącz"))),
             form("remove",hidden(ref(row,csrf))+button(L("Remove","Usuń"))))
+    if not configured:
+        rows='<p>'+esc(L("No add-ons configured.","Brak skonfigurowanych dodatków."))+'</p>'
     trust=L("I trust this add-on and authorize requests to it.","Ufam temu dodatkowi i zezwalam na połączenia.")
     add=form("add",'<label>'+esc(L("Manifest URL","Adres manifestu"))+'<input name="value" type="password" autocomplete="off" placeholder="https://…/manifest.json" maxlength="8192" required></label>'+confirm(trust)+button(L("Add manifest","Dodaj manifest")))
-    known={row["url"] for row in addons.entries()}
     if TEST_MANIFEST not in known:
         add+=form("test_manifest",confirm(trust)+button(L("Add test manifest","Dodaj manifest testowy")))
     if TORRENTIO not in known:
         add+=form("torrentio",confirm(trust)+button(L("Add Torrentio without account","Dodaj Torrentio bez konta")))
     return """<!doctype html><html lang="%s"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>StremioPL</title>
-<style>body{margin:0;background:#101827;color:#eef3f8;font:16px system-ui,sans-serif}main{max-width:920px;margin:auto;padding:28px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}h1{color:#79e4c4;margin:0;font-size:28px}h2{font-size:20px;margin-top:0}section{background:#1b2638;border:1px solid #334259;border-radius:12px;padding:20px;margin:14px 0}form,.provider,.setting{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}.provider,.setting{justify-content:space-between;border-top:1px solid #334259;padding:12px 0}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions form{margin:0}input,select,button{font:inherit;border:1px solid #476078;border-radius:6px;padding:10px;background:#101827;color:#eef3f8}button{background:#166346;cursor:pointer}label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}small{display:block;color:#a8bed0}p{line-height:1.55}.notice{border-left:4px solid #79e4c4;padding:12px;background:#1d3c3b}@media(max-width:600px){main{padding:14px}input:not([type=checkbox]){max-width:100%%;box-sizing:border-box}}</style>
-<main><header><h1>StremioPL</h1><span>v%s</span></header>%s<section><h2>%s</h2>%s%s%s</section><section><h2>Real-Debrid</h2><p>%s</p>%s</section><section><h2>%s</h2>%s%s<p>%s</p></section><section><h2>%s</h2>%s</section><p>%s</p></main></html>"""%(
+<style>body{margin:0;background:#101827;color:#eef3f8;font:16px system-ui,sans-serif}main{max-width:920px;margin:auto;padding:28px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}h1{color:#79e4c4;margin:0;font-size:28px}h2{font-size:20px;margin-top:0}section{background:#1b2638;border:1px solid #334259;border-radius:12px;padding:20px;margin:14px 0}form,.provider,.setting{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}.provider,.setting{justify-content:space-between;border-top:1px solid #334259;padding:12px 0}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions form{margin:0}input,select,button{font:inherit;border:1px solid #476078;border-radius:6px;padding:10px;background:#101827;color:#eef3f8}button{background:#166346;cursor:pointer}label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}small{display:block;color:#a8bed0}p{line-height:1.55}.snapshot{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:0}.snapshot div{padding:12px;border:1px solid #334259;border-radius:8px}.snapshot dt{font-size:14px;color:#a8bed0}.snapshot dd{margin:5px 0 0;font-weight:600}.enabled{color:#79e4c4}.disabled{color:#f4c078}.address{overflow-wrap:anywhere}.provider>div:first-child{min-width:0}.notice{border-left:4px solid #79e4c4;padding:12px;background:#1d3c3b}@media(max-width:600px){main{padding:14px}input:not([type=checkbox]){max-width:100%%;box-sizing:border-box}}</style>
+<main><header><h1>StremioPL</h1><span>v%s</span></header>%s<section><h2>%s</h2>%s</section><section><h2>%s</h2>%s%s%s</section><section><h2>Real-Debrid</h2><p>%s</p>%s</section><section><h2>%s</h2>%s%s<p>%s</p></section><section><h2>%s</h2>%s</section><p>%s</p></main></html>"""%(
       esc(i18n.language()),esc(VERSION),'<p role="status" class="notice">'+esc(message)+'</p>' if message else "",
+      esc(L("Current configuration","Aktualna konfiguracja")),summary,
       esc(L("Preferences","Preferencje")),language,prefs,modes,
-      esc(L("Connected","Połączony") if torrentio.enabled() else L("Disconnected","Odłączony")),rd,
+      esc(rd_status),rd,
       esc(L("Stremio add-ons","Dodatki Stremio")),rows,add,
       esc(L("Torrent-only sources need a separate streaming engine; this panel does not install one.","Źródła torrentowe wymagają oddzielnego silnika; panel go nie instaluje.")),
       esc(L("Diagnostics","Diagnostyka")),form("update",button(L("Check for updates","Sprawdź aktualizacje"))),

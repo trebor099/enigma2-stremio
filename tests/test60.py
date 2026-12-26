@@ -29,6 +29,8 @@ with TemporaryDirectory() as d, patch.object(pref,"PATH",d+"/media"), \
         status,body,cache=request()
         assert status==200 and cache=="no-store" and "StremioPL" in body
         assert "Preferences" in body and "Add manifest" in body
+        assert "Current configuration" in body and "Not configured" in body
+        assert "No add-ons configured." in body and "<dd>0 / 0</dd>" in body
         assert request("POST",{"action":"language","value":"pl","csrf":"bad"})[0]==403
         assert request("POST",{"action":"language","value":"pl","csrf":panel.csrf},headers={"Origin":"http://attacker.example"})[0]==403
         def submit(action,value="",**fields):
@@ -40,13 +42,22 @@ with TemporaryDirectory() as d, patch.object(pref,"PATH",d+"/media"), \
         assert pref.get("audio")=="pl" and pref.player()==5001 and pref.get("subtitles")=="en"
         body=submit("token","test-key-not-for-display")[1]
         assert "test-key-not-for-display" not in body
+        assert "Aktualna konfiguracja" in body and "<dd>5001</dd>" in body
+        assert "<dd>Polski</dd>" in body and "<dd>Angielski</dd>" in body
+        assert "<dd>Zapisany (ukryty)</dd>" in body and "<dd>Odłączony</dd>" in body
+        assert "Włączony w ustawieniach" in submit("rd_on",confirm="yes")[1]
+        assert "Odłączony" in submit("rd_off")[1]
         assert not torrentio.enabled() and os.stat(torrentio.api.KEY).st_mode & 0o777==0o600
         row={"url":"https://example.org/private-test-key/manifest.json","name":"example.org","enabled":True,"types":["movie"]}
         with patch.object(addons,"inspect",return_value=row) as inspect:
             assert "example.org" in submit("add",row["url"],confirm="yes")[1]
             inspect.assert_called_once_with(row["url"])
-        assert "private-test-key" not in request()[1]
-        submit("toggle",web.ref(row,panel.csrf))
+        body=request()[1]
+        assert "private-test-key" not in body
+        assert "<dd>1 / 1</dd>" in body and "https://example.org/…/manifest.json" in body
+        assert '<small class="enabled">Włączony</small>' in body and "<small>Filmy</small>" in body
+        body=submit("toggle",web.ref(row,panel.csrf))[1]
+        assert "<dd>0 / 1</dd>" in body and '<small class="disabled">Wyłączony</small>' in body
         assert not addons.entries()[0]["enabled"]
         submit("remove",web.ref(row,panel.csrf))
         assert addons.entries()==[]
@@ -139,7 +150,9 @@ with TemporaryDirectory() as d, patch.object(addons,"PATH",d+"/addons"), patch.o
         inspect.assert_not_called()
     addons.change(row["url"],"toggle")
     assert web.perform({"action":["torrentio"],"confirm":["yes"]},"nonce")=="Add-on already saved. Use Enable."
-    assert "Add Torrentio without account" not in web.page("nonce")
+    body=web.page("nonce")
+    assert "Add Torrentio without account" not in body
+    assert addons.TORRENTIO_MANIFEST in body and "Movies, Series" in body
     assert web.error_message(addons.Problem("Add-on HTTP 429."))=="Add-on HTTP 429."
     assert "private-token" not in web.error_message(RuntimeError("private-token"))
 print("Duplicate manifest handling and safe error messages OK")

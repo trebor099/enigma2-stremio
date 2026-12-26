@@ -124,7 +124,7 @@ For a real account-backed provider such as AllDebrid, configure a trusted compat
 
 ## Web configuration (0.6.2)
 
-The optional PL/EN web panel shares settings with the TV plugin. Choose OpenWebif HTTPS (see below) or the standalone SSH fallback. The standalone server listens only on receiver loopback and never starts at boot. Both sessions expire after 15 minutes and stop when the plugin is closed.
+The optional PL/EN web panel shares settings with the TV plugin. After sign-in, Current configuration shows the saved interface language, subtitle and audio preferences, player, RD activation and token status, and add-on counts. The add-on list shows saved manifests, their enabled state and supported media types; private configuration paths and tokens remain hidden. Use the test buttons to check live connectivity. Choose OpenWebif HTTPS (see below) or the standalone SSH fallback. The standalone server listens only on receiver loopback and never starts at boot. Both sessions expire after 15 minutes and stop when the plugin is closed.
 
 1. On the TV choose **Settings → Web configuration → SSH tunnel fallback**. Note the eight-digit access code and keep the plugin open.
 2. On the computer run the following command, replacing RECEIVER_IP with the receiver's IP. Keep the SSH terminal open.
