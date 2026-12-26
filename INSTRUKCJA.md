@@ -6,45 +6,11 @@
 
 Potrzebujesz OpenPLi 10 z Pythonem 3, dostępu SSH i adresu IP dekodera. Adres sprawdzisz w ustawieniach sieci Enigma2. Przed zmianami wykonaj kopię ustawień dekodera. Jeśli aktualizujesz wtyczkę, zamknij ją. Konfiguracja w katalogu `/etc/enigma2` pozostanie na miejscu.
 
-**Na komputerze** zaloguj się na konto GitHub z dostępem do repozytorium. W wydaniu rozwiń sekcję **Assets** i pobierz do folderu Pobrane oba pliki, `StremioPL_0.4.3_all.ipk` i `SHA256SUMS`. Archiwa Source code służą do pracy nad kodem.
+**Na komputerze** pobierz na komputer  `StremioPL_0.4.3_all.ipk` i wgraj pakiet na dekoder do katalogu /tmp.
 
-**Na Macu** otwórz Terminal. Użyj poniższych poleceń, zastępując przykładowy adres adresem swojego dekodera.
-
-```sh
-cd ~/Downloads
-shasum -a 256 -c SHA256SUMS
-```
-
-Kontynuuj tylko po wyniku `StremioPL_0.4.3_all.ipk: OK`. Oczekiwana suma SHA-256 to `34875be04867e2a2f10ccdb57216844da39e0cb53426fbb31d8db17341cb1396`.
-
-```sh
-DEKODER=192.0.2.10
-scp -O StremioPL_0.4.3_all.ipk "root@$DEKODER:/tmp/"
-ssh "root@$DEKODER"
-```
-
-Przy pierwszym połączeniu zweryfikuj tożsamość dekodera. W systemie Windows możesz przesłać plik IPK do `/tmp/` programem WinSCP w trybie SCP i otworzyć sesję SSH.
-
-## 2. Instalacja lub aktualizacja
-
-**W sesji SSH dekodera** sprawdź, z którym urządzeniem się łączysz.
-
-```sh
-cat /proc/stb/info/model
-cat /etc/issue
-python3 --version
-command -v opkg
-```
-
-Dla opisywanych urządzeń oczekuj `sf8008` lub `h9se`. Brak polecenia `opkg` to powód do sprawdzenia hosta i systemu przed dalszą instalacją.
-
-```sh
 opkg update
 opkg install /tmp/StremioPL_0.4.3_all.ipk
 opkg list-installed | grep '^enigma2-plugin-extensions-stremiopl '
-```
-
-Oczekiwany numer wersji to **0.4.3**. W razie błędów zależności sprawdź repozytoria obrazu. Nie wymuszaj instalacji. Wtyczka używa Enigmy2, Pythona 3, JSON i Twisted. Plakaty wyświetla przez ePicLoad.
 
 ### Dodatkowe odtwarzacze
 
@@ -67,30 +33,9 @@ Po instalacji i po zakończeniu nagrań wybierz w menu zasilania **Restart inter
 
 Do testu lokalnego, katalogu i wyszukiwania nie potrzeba tokena. Do obsługi źródeł RD potrzebne jest własne aktywne konto. Jeśli konto jest już skonfigurowane, przejdź do kontroli połączenia.
 
-Pobierz token z [panelu Real-Debrid](https://real-debrid.com/apitoken). Na dekoderze, w interaktywnej sesji SSH, uruchom polecenie poniżej. Wklej token dopiero po wyświetleniu pytania. Znaki będą ukryte. Polecenie nie nadpisze istniejącego pliku.
+Pobierz token z [panelu Real-Debrid](https://real-debrid.com/apitoken). Na dekoderze, w interaktywnej sesji SSH, utwórz plik w katalogu /etc/enigma2 plik stremiopl.token i wpisz token real-debrid.
 
-```sh
-python3 -c '
-import os, termios
-path="/etc/enigma2/stremiopl.token"
-old=termios.tcgetattr(0)
-new=termios.tcgetattr(0)
-new[3] &= ~termios.ECHO
-try:
-    termios.tcsetattr(0,termios.TCSADRAIN,new)
-    token=input("Token RD (ukryty): ").strip()
-finally:
-    termios.tcsetattr(0,termios.TCSADRAIN,old)
-    print()
-if not token or not token.isascii() or any(c.isspace() for c in token):
-    raise SystemExit("Sprawdź token.")
-with os.fdopen(os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),"w") as f:
-    f.write(token)
-print("Zapisano token.")
-'
-```
-
-Jeśli brakuje modułu termios, użyj zaufanego edytora na dekoderze i nadaj plikowi uprawnienia 600. Klucz jest przechowywany lokalnie w postaci jawnej. Chroń dostęp SSH i kopie ustawień.
+Nadaj plikowi uprawnienia 600. Klucz jest przechowywany lokalnie w postaci jawnej. Chroń dostęp SSH i kopie ustawień.
 
 ```sh
 chmod 600 /etc/enigma2/stremiopl.token
@@ -105,14 +50,6 @@ W trybie klasycznym wtyczka pyta Torrentio o źródła i obsługuje konto bezpo�
 - **[RD+]** oznacza źródło wskazane przez dodatek jako gotowe. Dostępność może się zmienić.
 - **[RD download]** wymaga potwierdzenia zlecenia pobrania. Po przygotowaniu pliku odśwież listę źródeł.
 - W trybie klasycznym wybór źródła z jednym filmem automatycznie zleca pobranie. Przy kilku plikach wybierz właściwy i naciśnij OK. EXIT kończy oczekiwanie we wtyczce, zadanie może pozostać w RD.
-
-Filtry z komputera są opcjonalne. W konfiguracji własnego dodatku skopiuj link instalacyjny Torrentio RD do schowka Maca. W tym samym oknie Terminala, w którym ustawiono zmienną DEKODER, **po wyjściu z sesji SSH** wpisz poniższe polecenie ręcznie, aby zachować zawartość schowka.
-
-```sh
-pbpaste | ssh "root@$DEKODER" 'cd /usr/lib/enigma2/python/Plugins/Extensions && python3 -m StremioPL.torrentio'
-```
-
-Link zawiera klucz. Przesyłaj go wyłącznie do własnego dekodera. Import zapisuje filtry i zachowuje dotychczasowy token dekodera. Po imporcie wyczyść schowek. Jeśli włączono synchronizację schowka, uwzględnij pozostałe urządzenia.
 
 ## 4. Obsługa pilotem
 
