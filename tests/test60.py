@@ -90,8 +90,9 @@ with patch.dict(sys.modules, {
         path=b"/stremiopl"
         finished=False
         _disconnected=False
-        def __init__(self,secure=True,fields=None,cookie=None,origin="https://receiver"):
+        def __init__(self,secure=True,fields=None,cookie=None,origin="https://receiver",namespaces=None):
             self.secure,self.cookie=secure,cookie
+            self.namespaces=namespaces if namespaces is not None else {}
             self.out={}
             self.status=0
             data=urlencode(fields or {}).encode()
@@ -100,6 +101,9 @@ with patch.dict(sys.modules, {
         def isSecure(self): return self.secure
         def getHeader(self,key): return self.incoming.get(key)
         def getCookie(self,key): return self.cookie
+        def getSession(self): return types.SimpleNamespace(sessionNamespaces=self.namespaces)
+        def write(self,body): self.body=body
+        def finish(self): self.finished=True
         def setHeader(self,key,value): self.out[key]=value
         def setResponseCode(self,status): self.status=status
     resource=ow.ConfigResource()
@@ -139,7 +143,62 @@ with patch.dict(sys.modules, {
     req=Request(cookie=cookie)
     resource.render_GET(req)
     assert req.status==403
-print("OpenWebif resource mock: HTTPS-only, expiring pairing, secure cookie and CSRF OK")
+    ow._busy=False  # The earlier mocked worker did not run its completion callback.
+    native_config=types.SimpleNamespace(OpenWebif=types.SimpleNamespace(https_auth=types.SimpleNamespace(value=True)))
+    with patch.dict(sys.modules,{"Components.config":types.SimpleNamespace(config=native_config)}):
+        genuine={"logged":True,"user":"fixture-user"}
+        # Successful native login can access the page without activating a TV PIN.
+        req=Request(namespaces=genuine)
+        body=resource.render_GET(req)
+        assert req.status==200 and b'name="pin"' not in body
+        assert b"Signed in through OpenWebif" in body
+        token=genuine["stremiopl_csrf"]
+        assert token.encode() in body and b"fixture-user" not in body
+        for ns in ({}, {"logged":True}, {"logged":True,"user":"-sid"}, {"logged":False,"user":"fixture-user"}):
+            req=Request(namespaces=ns)
+            req.incoming["authorization"]="Basic fixture"
+            resource.render_GET(req)
+            assert req.status==403  # Never trust a header, localhost or a logged flag alone.
+        req=Request(False,namespaces=genuine)
+        resource.render_GET(req)
+        assert req.status==403
+        native_config.OpenWebif.https_auth.value=False
+        req=Request(namespaces=genuine)
+        resource.render_GET(req)
+        assert req.status==403
+        ow.start()
+        req=Request(namespaces=genuine)
+        assert b'name="pin"' in resource.render_GET(req)
+        ow.stop()
+        native_config.OpenWebif.https_auth.value=True
+        another={"logged":True,"user":"another-fixture"}
+        body=resource.render_GET(Request(namespaces=another))
+        assert another["stremiopl_csrf"]!=token
+        with patch.object(ow,"deferToThread") as thread:
+            for ns,origin,csrf in [(another,"https://receiver",token),(genuine,"https://bad.example",token),
+                                   (genuine,"https://receiver","wrong"),({},"https://receiver",token)]:
+                req=Request(namespaces=ns,origin=origin,fields={"action":"restart","csrf":csrf,"confirm":"yes"})
+                resource.render_POST(req)
+                assert req.status==403
+            thread.assert_not_called()
+            req=Request(namespaces=genuine,fields={"action":"update","csrf":token})
+            assert resource.render_POST(req) is ow.NOT_DONE_YET
+            thread.assert_called_once_with(ow.ui.perform,{"action":["update"],"csrf":[token]},token)
+            finished=thread.return_value.addCallbacks.call_args.args[0]
+            finished("Done")
+            assert req.status==200 and req.finished and b"Signed in through OpenWebif" in req.body
+            assert not ow._busy
+        ow.disable()
+        req=Request(namespaces=genuine)
+        resource.render_GET(req)
+        assert req.status==403
+        ow.start()
+        req=Request(namespaces=genuine)
+        assert b'name="pin"' not in resource.render_GET(req)
+        ow.stop()  # Closing the TV plugin leaves authenticated OpenWebif access intact.
+        req=Request(namespaces=genuine)
+        assert b'name="pin"' not in resource.render_GET(req)
+print("OpenWebif resource mock: HTTPS, native login, PIN fallback, independent CSRF and explicit stop OK")
 
 # Duplicate manifest is idempotent; known safe error details survive OpenWebif.
 with TemporaryDirectory() as d, patch.object(addons,"PATH",d+"/addons"), patch.object(i18n,"PATH",d+"/language"):

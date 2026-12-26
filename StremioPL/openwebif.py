@@ -12,6 +12,8 @@ PATH = "/stremiopl"
 COOKIE = "stremiopl_session"
 registered = False
 state = None
+_native_enabled = True
+_busy = False
 
 
 def active():
@@ -19,16 +21,51 @@ def active():
 
 
 def start():
-    global state
+    global state, _native_enabled
+    _native_enabled = True
     if not active():
         state={"pin":"%08d"%secrets.randbelow(100000000),"deadline":time.monotonic()+900,
-               "csrf":secrets.token_urlsafe(24),"pair":secrets.token_urlsafe(24),"session":None,"failures":0,"busy":False}
+               "csrf":secrets.token_urlsafe(24),"pair":secrets.token_urlsafe(24),"session":None,"failures":0}
     return state["pin"]
 
 
 def stop():
     global state
     state=None
+
+
+def disable():
+    """Explicit stop on the TV; closing the plugin only ends temporary pairing."""
+    global _native_enabled
+    _native_enabled = False
+    stop()
+
+
+def native_context(request):
+    """Use only the server-side authenticated OpenWebif HTTPS session.
+
+    OpenWebif may skip login for localhost, VPNs and streaming access. Its
+    regular username/password authentication sets both logged and user.
+    Unknown image variants must fall back to the receiver PIN.
+    """
+    if not _native_enabled or not request.isSecure():
+        return None
+    try:
+        from Components.config import config
+        if config.OpenWebif.https_auth.value is not True:
+            return None
+        namespaces = request.getSession().sessionNamespaces
+        user = namespaces.get("user")
+        if (namespaces.get("logged") is not True or not isinstance(user, str)
+                or not user.strip() or user == "-sid"):
+            return None
+        return namespaces
+    except Exception:
+        return None
+
+
+def native_csrf(context):
+    return context.setdefault("stremiopl_csrf", secrets.token_urlsafe(24))
 
 
 def headers(request):
@@ -84,12 +121,19 @@ class ConfigResource(Resource):
         if not request.isSecure():
             return reply(request,note("OpenWebif integration is available. Enable trusted HTTPS to configure StremioPL.",
                 "Integracja OpenWebif jest dostępna. Włącz zaufane HTTPS, aby skonfigurować StremioPL."),403)
+        native = native_context(request)
+        if native is not None:
+            return reply(request,ui.page(native_csrf(native),path=PATH,native_auth=True))
         if not active():
-            return reply(request,note("Enable Web configuration on the receiver first.","Najpierw włącz Konfigurację WWW na dekoderze."),403)
+            return reply(request,note("Enable Web configuration on the receiver first to obtain an access code.","Najpierw włącz Konfigurację WWW na dekoderze, aby uzyskać kod dostępu."),403)
         return reply(request,ui.page(state["csrf"],path=PATH) if authenticated(request) else login(request))
 
     def render_POST(self,request):
-        if not request.isSecure() or not active() or request.path not in (b"/stremiopl",b"/stremiopl/"):
+        global _busy
+        if not request.isSecure() or request.path not in (b"/stremiopl",b"/stremiopl/"):
+            return reply(request,"Forbidden",403)
+        native = native_context(request)
+        if native is None and not active():
             return reply(request,"Forbidden",403)
         host=request.getHeader("host")
         origin=request.getHeader("origin")
@@ -105,6 +149,8 @@ class ConfigResource(Resource):
             return reply(request,"Invalid form",400)
         old=state
         if values.get("action",[""])[0]=="pair":
+            if native is not None or not active():
+                return reply(request,"Forbidden",403)
             if not hmac.compare_digest(values.get("csrf",[""])[0].encode(),old["pair"].encode()):
                 return reply(request,ui.L("Invalid pairing form. Reload the page.","Nieprawidłowy formularz parowania. Odśwież stronę."),403)
             if old["session"] is not None or not hmac.compare_digest(values.get("pin",[""])[0].encode(),old["pin"].encode()):
@@ -115,20 +161,33 @@ class ConfigResource(Resource):
             old["pin"]=""
             request.setHeader(b"Set-Cookie",(COOKIE+"="+old["session"]+"; Path=/stremiopl; Secure; HttpOnly; SameSite=Strict; Max-Age=900").encode())
             return reply(request,ui.page(old["csrf"],path=PATH))
-        if not authenticated(request) or not hmac.compare_digest(values.get("csrf",[""])[0].encode(),old["csrf"].encode()):
+        if native is not None:
+            csrf = native.get("stremiopl_csrf", "")
+            authorized = bool(csrf)
+        else:
+            csrf = old["csrf"]
+            authorized = authenticated(request)
+        if not authorized or not hmac.compare_digest(values.get("csrf",[""])[0].encode(),csrf.encode()):
             return reply(request,"Forbidden",403)
-        if old["busy"]:
+        if _busy:
             return reply(request,"Please wait",409)
-        old["busy"]=True
+        _busy=True
         def finish(result):
-            old["busy"]=False
+            global _busy
+            _busy=False
             if getattr(request,"finished",False) or getattr(request,"_disconnected",False): return
-            if state is not old or not active():
+            still_authorized = (native_context(request) is native if native is not None else
+                                state is old and authenticated(request))
+            if not still_authorized:
                 request.write(reply(request,"Session expired",403))
             else:
-                request.write(reply(request,ui.page(old["csrf"],result,path=PATH)))
+                request.write(reply(request,ui.page(csrf,result,path=PATH,native_auth=native is not None)))
             request.finish()
         def failed(failure):
             return finish(ui.error_message(failure.value))
-        deferToThread(ui.perform,values,old["csrf"]).addCallbacks(finish,failed)
+        try:
+            deferToThread(ui.perform,values,csrf).addCallbacks(finish,failed)
+        except Exception:
+            _busy=False
+            raise
         return NOT_DONE_YET

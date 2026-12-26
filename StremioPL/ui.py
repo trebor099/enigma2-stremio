@@ -350,7 +350,7 @@ class Browser(Screen):
                     webconfig.stop()
                     try:
                         from . import openwebif
-                        openwebif.stop()
+                        openwebif.disable()
                     except ImportError: pass
                     self["detail"].setText(tr("Web panel stopped."))
                     return
@@ -362,7 +362,7 @@ class Browser(Screen):
                         return
                     pin=openwebif.start()
                     self.onClose.append(openwebif.stop)
-                    self.session.open(MessageBox,tr("Open the trusted HTTPS OpenWebif address followed by /stremiopl. Access code: %s. Session expires in 15 minutes.")%pin,MessageBox.TYPE_INFO)
+                    self.session.open(MessageBox,tr("Open the trusted HTTPS OpenWebif address followed by /stremiopl. If signed in to OpenWebif, no extra code is needed. Otherwise use this code within 15 minutes: %s.")%pin,MessageBox.TYPE_INFO)
                     return
                 port,pin=webconfig.start()
                 self.onClose.append(webconfig.stop)

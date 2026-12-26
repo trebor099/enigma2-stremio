@@ -297,7 +297,7 @@ PL.update({
 PL.update({
     "Web panel stopped.": "Panel WWW zatrzymany.",
     "OpenWebif extension not registered. Restart GUI or use SSH tunnel.": "Rozszerzenie OpenWebif nie jest zarejestrowane. Zrestartuj GUI lub użyj tunelu SSH.",
-    "Open the trusted HTTPS OpenWebif address followed by /stremiopl. Access code: %s. Session expires in 15 minutes.": "Otwórz zaufany adres HTTPS OpenWebif z końcówką /stremiopl. Kod dostępu: %s. Sesja wygasa po 15 minutach.",
+    "Open the trusted HTTPS OpenWebif address followed by /stremiopl. If signed in to OpenWebif, no extra code is needed. Otherwise use this code within 15 minutes: %s.": "Otwórz zaufany adres HTTPS OpenWebif z końcówką /stremiopl. Po zalogowaniu do OpenWebif dodatkowy kod nie jest potrzebny. W przeciwnym razie użyj kodu w ciągu 15 minut: %s.",
     "OpenWebif HTTPS": "OpenWebif HTTPS",
     "SSH tunnel fallback": "Tryb awaryjny – tunel SSH",
     "Stop web panel": "Zatrzymaj panel WWW",

@@ -323,7 +323,7 @@ def ref(row,csrf):
     return hmac.new(csrf.encode(),row["url"].encode(),hashlib.sha256).hexdigest()
 
 
-def page(csrf,message="",path="/"):
+def page(csrf,message="",path="/",native_auth=False):
     def form(action,body):
         return '<form method="post" action="%s"><input type="hidden" name="csrf" value="%s"><input type="hidden" name="action" value="%s">%s</form>'%(esc(path),esc(csrf),esc(action),body)
     def button(text):
@@ -428,4 +428,5 @@ def page(csrf,message="",path="/"):
       esc(L("Stremio add-ons","Dodatki Stremio")),rows,add,
       esc(L("Torrent-only sources need a separate streaming engine; this panel does not install one.","Źródła torrentowe wymagają oddzielnego silnika; panel go nie instaluje.")),
       esc(L("Updates","Aktualizacje")),diagnostics,
-      esc(L("Session expires after 15 minutes. Reopen the TV plugin to refresh settings.","Sesja wygasa po 15 minutach. Otwórz ponownie wtyczkę na TV, aby odświeżyć ustawienia.")))
+      esc(L("Signed in through OpenWebif. Access follows its HTTPS session.", "Zalogowano przez OpenWebif. Dostęp jest związany z jego sesją HTTPS.") if native_auth else
+          L("Session expires after 15 minutes. Reopen the TV plugin to refresh settings.","Sesja wygasa po 15 minutach. Otwórz ponownie wtyczkę na TV, aby odświeżyć ustawienia.")))
