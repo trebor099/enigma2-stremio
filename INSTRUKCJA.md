@@ -33,7 +33,7 @@ Po instalacji i po zakończeniu nagrań wybierz w menu zasilania **Restart inter
 
 Do testu lokalnego, katalogu i wyszukiwania nie potrzeba tokena. Do obsługi źródeł RD potrzebne jest własne aktywne konto. Jeśli konto jest już skonfigurowane, przejdź do kontroli połączenia.
 
-Pobierz token z [panelu Real-Debrid](https://real-debrid.com/apitoken). Na dekoderze, w interaktywnej sesji SSH, utwórz plik w katalogu /etc/enigma2 plik stremiopl.token i wpisz token real-debrid.
+Pobierz token z [panelu Real-Debrid](https://real-debrid.com/). Na dekoderze, w interaktywnej sesji SSH, utwórz plik w katalogu /etc/enigma2 plik stremiopl.token i wpisz token real-debrid.
 
 Nadaj plikowi uprawnienia 600. Klucz jest przechowywany lokalnie w postaci jawnej. Chroń dostęp SSH i kopie ustawień.
 
