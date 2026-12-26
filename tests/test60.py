@@ -156,3 +156,89 @@ with TemporaryDirectory() as d, patch.object(addons,"PATH",d+"/addons"), patch.o
     assert web.error_message(addons.Problem("Add-on HTTP 429."))=="Add-on HTTP 429."
     assert "private-token" not in web.error_message(RuntimeError("private-token"))
 print("Duplicate manifest handling and safe error messages OK")
+
+# Browser update state: candidate from GitHub, explicit confirmation, background job,
+# no duplicate install, progress GET, verified installation and native restart.
+from threading import Event
+import time
+from StremioPL import updater
+from unittest.mock import MagicMock
+with TemporaryDirectory() as d, patch.object(i18n,"PATH",d+"/language"), \
+     patch.object(web,"_update",{"candidate":None,"running":False,"message":"","restarting":False}), \
+     patch.object(updater,"pending_restart",False), patch.object(updater,"check",return_value=(next_tag,True)):
+    def action(name,value="",confirm="yes"):
+        return web.perform({"action":[name],"value":[value],"confirm":[confirm]},"nonce")
+    assert "Install update" not in web.page("nonce")
+    assert next_tag in action("update")
+    assert "Install update" in web.page("nonce") and "Test release" in web.page("nonce")
+    gate=Event()
+    entered=Event()
+    def fake_install(tag, progress):
+        assert tag==next_tag
+        progress("Downloading fixture")
+        entered.set()
+        assert gate.wait(5)
+        updater.pending_restart=tag[1:]
+    with patch.object(updater,"install",side_effect=fake_install) as install:
+        for tag, confirm in [(higher_tag,"yes"),(next_tag,"no")]:
+            try:
+                action("install_update",tag,confirm)
+                assert False
+            except (ValueError,updater.Problem): pass
+        install.assert_not_called()
+        action("install_update",next_tag)
+        assert entered.wait(2)
+        body=web.page("nonce",path="/stremiopl")
+        assert "Downloading fixture" in body and 'content="3;url=/stremiopl"' in body
+        assert "Install update" not in body and "Restart Enigma2" not in body
+        try:
+            action("install_update",next_tag)
+            assert False
+        except updater.Problem: pass
+        install.assert_called_once()
+        gate.set()
+        for _ in range(100):
+            if not web.update_state()["running"]: break
+            time.sleep(.01)
+    assert updater.pending_restart==next_tag[1:]
+    assert "Installation verified" in web.page("nonce") and "Restart Enigma2" in web.page("nonce")
+    assert "v"+next_tag[1:] in web.page("nonce")
+    session=MagicMock()
+    session.nav.getRecordings.return_value=[]
+    session.nav.RecordTimer.getNextRecordingTime.return_value=-1
+    standby=types.SimpleNamespace(TryQuitMainloop=object(),getReasons=MagicMock(return_value=""))
+    reactor=MagicMock()
+    reactor.callFromThread.side_effect=lambda method,*args: method(*args)
+    with patch.object(web,"_receiver_session",session), patch.dict(sys.modules,{"Screens":types.SimpleNamespace(Standby=standby),"Screens.Standby":standby,"twisted.internet":types.SimpleNamespace(reactor=reactor)}):
+        try:
+            action("restart",next_tag[1:],confirm="no")
+            assert False
+        except ValueError: pass
+        reactor.callFromThread.assert_not_called()
+        action("restart",next_tag[1:])
+        assert reactor.callLater.call_args.args[0]==1.0
+        # Recording guard runs on GUI thread, before launch.
+        session.nav.getRecordings.return_value=["recording"]
+        reactor.callLater.call_args.args[1]()
+        session.openWithCallback.assert_not_called()
+        assert "recording" in web.update_state()["message"]
+        session.nav.getRecordings.return_value=[]
+        action("restart",next_tag[1:])
+        reactor.callLater.call_args.args[1]()
+        assert session.openWithCallback.call_args.args[1:]==(standby.TryQuitMainloop,3)
+        assert session.openWithCallback.call_args.kwargs=={"default_yes":False}
+        session.openWithCallback.call_args.args[0](False)
+        assert not web.update_state()["restarting"]
+    updater.pending_restart=False
+    action("update")
+    with patch.object(updater,"install",side_effect=updater.Problem("Package installation failed (opkg exit 255).")):
+        action("install_update",next_tag)
+        for _ in range(100):
+            if not web.update_state()["running"]: break
+            time.sleep(.01)
+    assert "opkg exit 255" in web.page("nonce")
+    assert "Restart Enigma2" not in web.page("nonce") and not updater.pending_restart
+    i18n.set_language("pl")
+    action("update")
+    assert "Zainstaluj aktualizację" in web.page("nonce")
+print("Browser update confirmation, background progress, failure, repeat protection and native restart OK")

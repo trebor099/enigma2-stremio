@@ -8,7 +8,7 @@ A Python 3 Enigma2 image with opkg, the Python JSON and Twisted core packages, i
 
 ### Required packages
 
-The version 0.6.2 IPK declares these exact package names in its Depends field.
+The version 0.6.3 IPK declares these exact package names in its Depends field.
 
 | Package (opkg) | Purpose |
 |---|---|
@@ -69,7 +69,7 @@ Close the plugin before updating. Paste the following block into the receiver's 
 
 ```sh
 (
-  version=0.6.2
+  version=0.6.3
   base="https://github.com/trebor099/enigma2-stremio/releases/download/v$version"
   package="StremioPL_${version}_all.ipk"
   dir=$(mktemp -d /tmp/stremiopl.XXXXXX) || exit 1
@@ -122,7 +122,7 @@ https://raw.githubusercontent.com/trebor099/enigma2-stremio/main/tests/manifest/
 
 For a real account-backed provider such as AllDebrid, configure a trusted compatible Stremio add-on with your own account, then copy its configured manifest URL into StremioPL. No separate AllDebrid API client is required for add-ons returning direct HTTPS media links. Do not copy your manifest URL into public issues or messages. A successful connection test verifies only the manifest; provider-specific playback, resolver URLs, and any account-dependent functionality still require testing. Do not add a manifest containing credentials unless you trust the provider.
 
-## Web configuration (0.6.2)
+## Web configuration (0.6.3)
 
 The optional PL/EN web panel shares settings with the TV plugin. After sign-in, Current configuration shows the saved interface language, subtitle and audio preferences, player, RD activation and token status, and add-on counts. The add-on list shows saved manifests, their enabled state and supported media types; private configuration paths and tokens remain hidden. Use the test buttons to check live connectivity. Choose OpenWebif HTTPS (see below) or the standalone SSH fallback. The standalone server listens only on receiver loopback and never starts at boot. Both sessions expire after 15 minutes and stop when the plugin is closed.
 
@@ -139,13 +139,21 @@ ssh -N -L 127.0.0.1:8765:127.0.0.1:8765 root@RECEIVER_IP
 
 The SSH tunnel encrypts the connection. Do not expose port 8765 to the LAN or internet, bypass authentication, or forward it on your router. A telephone requires a trusted SSH client supporting local forwarding. If the panel cannot start, verify `python3-netserver`, port 8765, and SSH local-forwarding support.
 
+### Update and restart from the browser
+
+Starting with 0.6.3, the authenticated web panel has an **Updates** section. Select **Check for updates**, confirm the displayed release and select **Install update**. The installation runs in the background and the progress page refreshes automatically. It checks SHA-256, installs with opkg and verifies the installed version. Do not disconnect power. If the panel session expires or the browser is closed, let the installation finish before reopening the panel.
+
+After a verified installation, the panel shows the installed version and **Restart Enigma2**. Confirm explicitly to restart only the Enigma2 GUI, not the entire receiver. The native restart mechanism protects recordings and other receiver activities; depending on the image, it may show a warning on the TV. If a restart is blocked, try again later. A restart ends the web session; reopen Web configuration on the receiver to reconnect. If installation fails, the error is displayed and no restart is offered.
+
+To upgrade from 0.6.2 to 0.6.3, use the TV plugin or SSH first, because older web panels only check for updates. Browser installation can be tested with a subsequent release.
+
 ### OpenWebif
 
 OpenWebif has an [external web-resource registration mechanism](https://github.com/E2OpenPlugins/e2openplugin-OpenWebif/blob/master/plugin/httpserver.py). The optional extension registers the path `/stremiopl` via that mechanism; it does not overwrite existing OpenWebif files. After installing, restart Enigma2. Open `http://RECEIVER_IP/stremiopl` to check registration (an HTTPS-required message is expected). Enable HTTPS in OpenWebif using a trusted certificate. On the receiver choose **Settings → Web configuration → OpenWebif HTTPS**, then browse to your trusted OpenWebif HTTPS address followed by `/stremiopl`. Enter the displayed access code. Configuration is available only under HTTPS; plain HTTP serves an informational notice, never a credential form. OpenWebif's existing authentication remains in effect; the pairing code is an additional gate. The SSH fallback remains available. Registration and certificate setup require physical testing on OpenPLi/OpenATV.
 
 ### Torrentio without a premium account
 
-Choose **Settings → Stremio add-ons → Add Torrentio without account** (also in the web panel) and confirm the trust prompt. This adds the public manifest without passing the RD key. Only compatible direct HTTPS sources are playable. When the add-on returns torrent-only `infoHash` sources, a separate streaming engine is required. Version 0.6.2 does not include or install such an engine; premium-free torrent playback is not implemented. Use authorized media only.
+Choose **Settings → Stremio add-ons → Add Torrentio without account** (also in the web panel) and confirm the trust prompt. This adds the public manifest without passing the RD key. Only compatible direct HTTPS sources are playable. When the add-on returns torrent-only `infoHash` sources, a separate streaming engine is required. Version 0.6.3 does not include or install such an engine; premium-free torrent playback is not implemented. Use authorized media only.
 
 ## Check playback
 

@@ -1,8 +1,8 @@
-# Stremio PL 0.6.2 • instalacja i obsługa
+# Stremio PL 0.6.3 • instalacja i obsługa
 
 [English](INSTALL.md) | **Polski**
 
-[Strona projektu](README.pl.md) · [Wydanie v0.6.2](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.6.2)
+[Strona projektu](README.pl.md) · [Wydanie v0.6.3](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.6.3)
 
 ## 1. Przygotowanie dekodera
 
@@ -10,7 +10,7 @@ Potrzebujesz OpenPLi 10 z Pythonem 3, dostępu SSH i adresu IP dekodera. Adres s
 
 ### Wymagane pakiety
 
-Pakiet IPK w wersji 0.6.2 deklaruje poniższe dokładne nazwy zależności w polu Depends.
+Pakiet IPK w wersji 0.6.3 deklaruje poniższe dokładne nazwy zależności w polu Depends.
 
 | Pakiet (opkg) | Zastosowanie |
 |---|---|
@@ -58,7 +58,7 @@ Wklej poniższy blok w sesji SSH dekodera. Polecenia pobiorą pakiet i sumę kon
 
 ```sh
 (
-  version=0.6.2
+  version=0.6.3
   base="https://github.com/trebor099/enigma2-stremio/releases/download/v$version"
   package="StremioPL_${version}_all.ipk"
   dir=$(mktemp -d /tmp/stremiopl.XXXXXX) || exit 1
@@ -158,7 +158,7 @@ https://raw.githubusercontent.com/trebor099/enigma2-stremio/main/tests/manifest/
 
 W przypadku dostawcy wymagającego konta, np. AllDebrid, skonfiguruj zaufany i zgodny dodatek Stremio przy użyciu własnego konta, a następnie skopiuj gotowy adres manifestu do StremioPL. Osobny klient API AllDebrid nie jest potrzebny, jeśli dodatek zwraca bezpośrednie źródła HTTPS. Nie publikuj adresów manifestów zawierających klucze API. Pomyślny test manifestu nie potwierdza jeszcze działania odtwarzania ani zgodności mechanizmu rozwiązywania adresów z konkretnym dostawcą. Korzystaj wyłącznie z zaufanych dodatków.
 
-## Konfiguracja WWW (0.6.2)
+## Konfiguracja WWW (0.6.3)
 
 Opcjonalny panel WWW PL/EN korzysta ze wspólnych ustawień wtyczki. Po zalogowaniu sekcja Aktualna konfiguracja pokazuje zapisany język interfejsu, preferencje napisów i audio, odtwarzacz, stan aktywacji RD i tokena oraz liczbę dodatków. Lista dodatków pokazuje zapisane manifesty, stan włączenia i obsługiwane typy materiałów; prywatne ścieżki konfiguracji i tokeny pozostają ukryte. Przyciski testowania sprawdzają rzeczywiste połączenie. Wybierz OpenWebif HTTPS (patrz niżej) lub niezależny tryb awaryjny przez SSH. Niezależny serwer nasłuchuje tylko na interfejsie lokalnym i nie startuje automatycznie. Obie sesje wygasają po 15 minutach i zatrzymują się po zamknięciu wtyczki.
 
@@ -175,13 +175,21 @@ ssh -N -L 127.0.0.1:8765:127.0.0.1:8765 root@ADRES_IP
 
 Tunel SSH szyfruje połączenie. Nie wystawiaj portu 8765 do LAN lub Internetu, nie ustawiaj przekierowania na routerze i nie wyłączaj uwierzytelniania. Na telefonie potrzebny jest zaufany klient SSH obsługujący lokalne przekierowanie portów. Jeśli panel się nie uruchamia, sprawdź pakiet `python3-netserver`, dostępność portu 8765 i obsługę przekierowań przez SSH.
 
+### Aktualizacja i restart z poziomu przeglądarki
+
+Od wersji 0.6.3 w zalogowanym panelu WWW dostępna jest sekcja **Aktualizacje**. Wybierz **Sprawdź aktualizacje**, potwierdź wyświetloną wersję i kliknij **Zainstaluj aktualizację**. Instalacja odbywa się w tle, a strona postępu odświeża się automatycznie. Wtyczka sprawdza sumę SHA-256, instaluje pakiet przez opkg i weryfikuje zainstalowaną wersję. Nie odłączaj zasilania. Jeśli sesja WWW wygaśnie lub zamkniesz przeglądarkę, pozwól instalacji się zakończyć przed ponownym otwarciem panelu.
+
+Po zweryfikowanej instalacji panel pokazuje zainstalowaną wersję i opcję **Zrestartuj Enigmę2**. Potwierdź restart samego GUI, a nie całego dekodera. Natywny mechanizm restartu chroni nagrania i inne zadania dekodera; zależnie od obrazu systemu może wyświetlić ostrzeżenie na TV. Jeśli restart jest wstrzymany, spróbuj później. Restart kończy sesję WWW; ponownie uruchom Konfigurację WWW na dekoderze, aby się połączyć. Jeśli instalacja się nie powiedzie, panel wyświetli błąd i nie zaproponuje restartu.
+
+Aktualizację z 0.6.2 do 0.6.3 wykonaj najpierw pilotem lub przez SSH, ponieważ starszy panel WWW jedynie sprawdza dostępność wersji. Instalację przez przeglądarkę można przetestować z kolejnym wydaniem.
+
 ### OpenWebif
 
 OpenWebif ma [mechanizm rejestracji zewnętrznych zasobów WWW](https://github.com/E2OpenPlugins/e2openplugin-OpenWebif/blob/master/plugin/httpserver.py). Opcjonalne rozszerzenie rejestruje ścieżkę `/stremiopl` i nie nadpisuje istniejących plików OpenWebif. Po instalacji zrestartuj Enigmę2. Otwórz `http://ADRES_IP/stremiopl`, aby sprawdzić rejestrację (oczekiwany komunikat o wymaganym HTTPS). Włącz HTTPS OpenWebif z zaufanym certyfikatem. Na dekoderze wybierz **Ustawienia → Konfiguracja WWW → OpenWebif HTTPS**, następnie otwórz zaufany adres HTTPS OpenWebif z końcówką `/stremiopl`. Wpisz wyświetlony kod. Konfiguracja jest dostępna tylko przez HTTPS; zwykły HTTP wyświetla informację, nie formularz danych dostępu. Uwierzytelnianie OpenWebif pozostaje bez zmian, a kod jest dodatkowym zabezpieczeniem. Tunel SSH pozostaje opcją awaryjną. Rejestracja i konfiguracja certyfikatu wymagają testów na fizycznych dekoderach OpenPLi/OpenATV.
 
 ### Torrentio bez konta premium
 
-W **Ustawienia → Dodatki Stremio → Dodaj Torrentio bez konta** (także w panelu WWW) potwierdź komunikat zaufania. Opcja dodaje publiczny manifest bez przekazywania klucza RD. Odtwarzane są wyłącznie zgodne bezpośrednie źródła HTTPS. Jeżeli dodatek zwróci źródła wyłącznie torrentowe (`infoHash`), wymagany jest osobny silnik strumieniowania. Wersja 0.6.2 nie instaluje ani nie zawiera silnika torrentów; odtwarzanie takich źródeł bez konta premium nie zostało wdrożone. Korzystaj z materiałów, do których masz uprawnienia.
+W **Ustawienia → Dodatki Stremio → Dodaj Torrentio bez konta** (także w panelu WWW) potwierdź komunikat zaufania. Opcja dodaje publiczny manifest bez przekazywania klucza RD. Odtwarzane są wyłącznie zgodne bezpośrednie źródła HTTPS. Jeżeli dodatek zwróci źródła wyłącznie torrentowe (`infoHash`), wymagany jest osobny silnik strumieniowania. Wersja 0.6.3 nie instaluje ani nie zawiera silnika torrentów; odtwarzanie takich źródeł bez konta premium nie zostało wdrożone. Korzystaj z materiałów, do których masz uprawnienia.
 
 ## 4. Obsługa pilotem
 

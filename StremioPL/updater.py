@@ -6,6 +6,7 @@ import shutil
 import ssl
 import subprocess
 import tempfile
+from threading import Lock
 from pathlib import Path
 from urllib import request
 from urllib.parse import urlsplit
@@ -20,6 +21,7 @@ DOWNLOAD = "https://github.com/" + REPO + "/releases/download/"
 HOSTS = {"api.github.com", "github.com", "release-assets.githubusercontent.com",
          "objects.githubusercontent.com", "github-releases.githubusercontent.com"}
 pending_restart = False
+_install_lock = Lock()
 LOG_PATH = Path("/tmp/stremiopl-update.log")
 PACKAGE_NAME = "enigma2-plugin-extensions-stremiopl"
 
@@ -137,7 +139,20 @@ def verify_installed(opkg, expected):
 
 
 
+def installing():
+    return _install_lock.locked()
+
+
 def install(tag, progress):
+    if not _install_lock.acquire(blocking=False):
+        raise Problem(tr("Update in progress. Do not disconnect power."))
+    try:
+        return _install(tag, progress)
+    finally:
+        _install_lock.release()
+
+
+def _install(tag, progress):
     global pending_restart
     parsed = version_tuple(tag)
     if pending_restart:

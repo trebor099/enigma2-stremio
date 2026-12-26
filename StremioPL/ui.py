@@ -354,6 +354,7 @@ class Browser(Screen):
                     except ImportError: pass
                     self["detail"].setText(tr("Web panel stopped."))
                     return
+                webconfig.bind_receiver(self.session)
                 if row[1]=="openwebif":
                     from . import openwebif
                     if not openwebif.registered:

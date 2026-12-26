@@ -17,6 +17,110 @@ TORRENTIO = addons.TORRENTIO_MANIFEST
 TEST_MANIFEST = "https://raw.githubusercontent.com/trebor099/enigma2-stremio/main/tests/manifest/manifest.json"
 _lock = Lock()
 _panel = None
+_update_lock = Lock()
+_update = {"candidate": None, "running": False, "message": "", "restarting": False}
+_receiver_session = None
+
+
+def bind_receiver(session):
+    """Called from the Enigma2 GUI thread when opening either panel."""
+    global _receiver_session
+    _receiver_session = session
+
+
+def update_state():
+    with _update_lock:
+        return dict(_update)
+
+
+def check_update():
+    with _update_lock:
+        if _update["running"] or updater.installing():
+            raise client.Problem(L("Update in progress.", "Aktualizacja trwa."))
+        _update["candidate"] = None
+        _update["message"] = ""
+    result = updater.check()
+    with _update_lock:
+        _update["candidate"] = result
+    return L("New version: ", "Nowa wersja: ") + result[0] if result else L("No update available.", "Brak aktualizacji.")
+
+
+def start_update(tag):
+    with _update_lock:
+        candidate = _update["candidate"]
+        if _update["running"] or updater.installing() or updater.pending_restart or not candidate or tag != candidate[0]:
+            raise client.Problem(L("Check for updates again or wait for the current operation.",
+                                   "Sprawdź aktualizacje ponownie lub poczekaj na zakończenie operacji."))
+        _update.update(candidate=None, running=True, message=L("Starting update…", "Rozpoczynanie aktualizacji…"))
+
+    def progress(message):
+        with _update_lock:
+            _update["message"] = message
+
+    def worker():
+        try:
+            updater.install(tag, progress)
+            progress(L("Installation verified. Restart Enigma2 to load the new version.",
+                       "Instalacja zweryfikowana. Zrestartuj Enigmę2, aby uruchomić nową wersję."))
+        except Exception as exc:
+            progress(error_message(exc))
+        finally:
+            with _update_lock:
+                _update["running"] = False
+
+    try:
+        Thread(target=worker, daemon=True).start()
+    except Exception:
+        with _update_lock:
+            _update["running"] = False
+        raise
+    return L("Update started. Do not disconnect power.", "Aktualizacja rozpoczęta. Nie odłączaj zasilania.")
+
+
+def restart_receiver(version):
+    """Schedule a native GUI restart, never a shell command or full reboot."""
+    from twisted.internet import reactor
+    with _update_lock:
+        if (_update["running"] or _update["restarting"] or updater.installing()
+                or not updater.pending_restart or version != updater.pending_restart or _receiver_session is None):
+            raise client.Problem(L("Restart is not available now.", "Restart nie jest teraz dostępny."))
+        _update["restarting"] = True
+        _update["message"] = L("Restart requested. The connection may close.", "Zlecono restart. Połączenie może się zakończyć.")
+        session = _receiver_session
+
+    def finished(message):
+        with _update_lock:
+            _update["restarting"] = False
+            _update["message"] = message
+
+    def cancelled(*args):
+        finished(L("Restart cancelled or deferred on the receiver.", "Restart anulowano lub odłożono na dekoderze."))
+
+    def native_restart():
+        try:
+            from Screens import Standby
+            if (updater.installing() or session.nav.getRecordings()
+                    or 0 < session.nav.RecordTimer.getNextRecordingTime() < time.time() + 360):
+                finished(L("Restart blocked: recording active or imminent.", "Restart wstrzymany: trwa lub zbliża się nagrywanie."))
+                return
+            reasons = getattr(Standby, "getReasons", None)
+            if callable(reasons) and reasons(session, 3):
+                finished(L("Restart blocked by an active receiver activity. Try again later.",
+                           "Restart wstrzymany przez aktywne zadanie dekodera. Spróbuj później."))
+                return
+            # The image's normal quit dialog also handles timeshift and other warnings.
+            session.openWithCallback(cancelled, Standby.TryQuitMainloop, 3, default_yes=False)
+        except Exception:
+            finished(L("Could not request restart. Use the receiver power menu.",
+                       "Nie można zlecić restartu. Użyj menu zasilania dekodera."))
+
+    try:
+        reactor.callFromThread(reactor.callLater, 1.0, native_restart)
+    except Exception:
+        finished(L("Could not request restart.", "Nie można zlecić restartu."))
+        raise
+    return L("Restart requested. If the receiver displays a warning, confirm it on the TV.",
+             "Zlecono restart. Jeśli dekoder wyświetli ostrzeżenie, potwierdź je na TV.")
 
 
 def esc(value):
@@ -201,8 +305,13 @@ def perform(values,csrf):
             return L("Add-on connection OK.","Połączenie z dodatkiem OK.")
         addons.change(row["url"],action)
     elif action=="update":
-        result=updater.check()
-        return L("New version: ","Nowa wersja: ")+result[0] if result else L("No update available.","Brak aktualizacji.")
+        return check_update()
+    elif action=="install_update":
+        if val("confirm") != "yes": raise ValueError()
+        return start_update(val("value"))
+    elif action=="restart":
+        if val("confirm") != "yes": raise ValueError()
+        return restart_receiver(val("value"))
     else:
         raise ValueError()
     return L("Saved.","Zapisano.")
@@ -226,6 +335,30 @@ def page(csrf,message="",path="/"):
     def select(action,rows,selected):
         opts="".join('<option value="%s"%s>%s</option>'%(esc(value)," selected" if value==selected else "",esc(label)) for label,value in rows)
         return form(action,'<select name="value" aria-label="'+esc(action)+'">'+opts+'</select>'+button(L("Save","Zapisz")))
+    state = update_state()
+    pending = updater.pending_restart
+    updating = state["running"] or updater.installing()
+    # While an update runs, only show progress. The refresh is a GET, not a resubmitted POST.
+    refresh = '<meta http-equiv="refresh" content="3;url=%s">' % esc(path) if updating or state["restarting"] else ""
+    status = '<p role="status" class="notice">'+esc(state["message"])+'</p>' if state["message"] else ""
+    if updating:
+        controls = '<p>'+esc(L("Update in progress. Do not disconnect power.", "Aktualizacja trwa. Nie odłączaj zasilania."))+'</p>'
+    elif state["restarting"]:
+        controls = '<p>'+esc(L("Waiting for receiver restart…", "Oczekiwanie na restart dekodera…"))+'</p>'
+    elif pending:
+        controls = '<p>'+esc(L("Installed version: ", "Zainstalowana wersja: ")+pending+' — '+L("Restart required","Wymagany restart"))+'</p>'
+        controls += form("restart",hidden(pending)+confirm(L("Restart Enigma2 now? Viewing may be interrupted.","Zrestartować teraz Enigmę2? Oglądanie może zostać przerwane."))+button(L("Restart Enigma2","Zrestartuj Enigmę2")))
+    else:
+        controls = form("update",button(L("Check for updates","Sprawdź aktualizacje")))
+        if state["candidate"]:
+            tag, prerelease = state["candidate"]
+            controls += '<p>'+esc(L("Available: ","Dostępna: ")+tag+' ('+(L("Test release","Wersja testowa") if prerelease else L("Release","Wydanie"))+')')+'</p>'
+            controls += form("install_update",hidden(tag)+confirm(L("Download and install this version?","Pobrać i zainstalować tę wersję?"))+button(L("Install update","Zainstaluj aktualizację")))
+    diagnostics = status+controls
+    if updating or state["restarting"]:
+        return ('<!doctype html><html lang="%s"><meta charset="utf-8">%s<meta name="viewport" content="width=device-width, initial-scale=1"><title>StremioPL</title>'
+                '<style>body{background:#101827;color:#eef3f8;font:18px system-ui;max-width:640px;margin:50px auto;padding:20px}a{color:#79e4c4}</style>'
+                '<h1>StremioPL</h1>%s<p><a href="%s">%s</a></p></html>') % (esc(i18n.language()),refresh,diagnostics,esc(path),esc(L("Refresh status","Odśwież status")))
     configured = addons.entries()
     known = {row["url"] for row in configured}
     enabled = sum(bool(row.get("enabled")) for row in configured)
@@ -288,11 +421,11 @@ def page(csrf,message="",path="/"):
     return """<!doctype html><html lang="%s"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>StremioPL</title>
 <style>body{margin:0;background:#101827;color:#eef3f8;font:16px system-ui,sans-serif}main{max-width:920px;margin:auto;padding:28px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}h1{color:#79e4c4;margin:0;font-size:28px}h2{font-size:20px;margin-top:0}section{background:#1b2638;border:1px solid #334259;border-radius:12px;padding:20px;margin:14px 0}form,.provider,.setting{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}.provider,.setting{justify-content:space-between;border-top:1px solid #334259;padding:12px 0}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions form{margin:0}input,select,button{font:inherit;border:1px solid #476078;border-radius:6px;padding:10px;background:#101827;color:#eef3f8}button{background:#166346;cursor:pointer}label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}small{display:block;color:#a8bed0}p{line-height:1.55}.snapshot{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:0}.snapshot div{padding:12px;border:1px solid #334259;border-radius:8px}.snapshot dt{font-size:14px;color:#a8bed0}.snapshot dd{margin:5px 0 0;font-weight:600}.enabled{color:#79e4c4}.disabled{color:#f4c078}.address{overflow-wrap:anywhere}.provider>div:first-child{min-width:0}.notice{border-left:4px solid #79e4c4;padding:12px;background:#1d3c3b}@media(max-width:600px){main{padding:14px}input:not([type=checkbox]){max-width:100%%;box-sizing:border-box}}</style>
 <main><header><h1>StremioPL</h1><span>v%s</span></header>%s<section><h2>%s</h2>%s</section><section><h2>%s</h2>%s%s%s</section><section><h2>Real-Debrid</h2><p>%s</p>%s</section><section><h2>%s</h2>%s%s<p>%s</p></section><section><h2>%s</h2>%s</section><p>%s</p></main></html>"""%(
-      esc(i18n.language()),esc(VERSION),'<p role="status" class="notice">'+esc(message)+'</p>' if message else "",
+      esc(i18n.language()),esc(pending or VERSION),'<p role="status" class="notice">'+esc(message)+'</p>' if message else "",
       esc(L("Current configuration","Aktualna konfiguracja")),summary,
       esc(L("Preferences","Preferencje")),language,prefs,modes,
       esc(rd_status),rd,
       esc(L("Stremio add-ons","Dodatki Stremio")),rows,add,
       esc(L("Torrent-only sources need a separate streaming engine; this panel does not install one.","Źródła torrentowe wymagają oddzielnego silnika; panel go nie instaluje.")),
-      esc(L("Diagnostics","Diagnostyka")),form("update",button(L("Check for updates","Sprawdź aktualizacje"))),
+      esc(L("Updates","Aktualizacje")),diagnostics,
       esc(L("Session expires after 15 minutes. Reopen the TV plugin to refresh settings.","Sesja wygasa po 15 minutach. Otwórz ponownie wtyczkę na TV, aby odświeżyć ustawienia.")))
