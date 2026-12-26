@@ -1,4 +1,5 @@
 """Film subtitles. No account data, no sharing headers with other APIs."""
+from .i18n import tr
 import json, os, re, ssl, gzip, io
 import urllib.request as http
 from urllib.parse import urlsplit
@@ -21,28 +22,28 @@ class SafeRedirect(http.HTTPRedirectHandler):
 LIMIT=2097152
 def read_limit(f):
     b=f.read(LIMIT+1)
-    if len(b)>LIMIT: raise Issue("Plik przekracza 2 MB.")
+    if len(b)>LIMIT: raise Issue(tr('File exceeds 2 MB.'))
     return b
 
 def get(url):
-    if not allowed(url): raise Issue("Nieobsługiwany adres napisów.")
-    req=http.Request(url,headers={"User-Agent":"StremioPL/0.3.0 (OpenPLi Enigma2)"})
+    if not allowed(url): raise Issue(tr('Unsupported subtitle URL.'))
+    req=http.Request(url,headers={"User-Agent":"StremioPL/0.4.6 (Enigma2)"})
     op=http.build_opener(SafeRedirect(),http.HTTPSHandler(context=ssl.create_default_context()))
     try:
         with op.open(req,timeout=12) as r: b=read_limit(r)
         if b[:2]==b"\x1f\x8b":
             with gzip.GzipFile(fileobj=io.BytesIO(b)) as z: b=read_limit(z)
         return b
-    except HTTPError as e: raise Issue("Napisy • HTTP %d. Spróbuj innej wersji lub pliku SRT."%e.code)
-    except (OSError,EOFError): raise Issue("Nie udało się pobrać napisów.")
+    except HTTPError as e: raise Issue(tr('Subtitles • HTTP %d. Try another version or an SRT file.')%e.code)
+    except (OSError,EOFError): raise Issue(tr('Could not download subtitles.'))
 
 def online(mid):
-    if not re.fullmatch(r"tt[0-9]+",mid): raise Issue("Wyszukiwanie online jest dostępne dla filmów.")
+    if not re.fullmatch(r"tt[0-9]+",mid): raise Issue(tr('Online search is available for movies.'))
     data=json.loads(get("https://opensubtitles-v3.strem.io/subtitles/movie/"+mid+".json"))
     rows=[]
     for s in data.get("subtitles",[]):
         if s.get("lang") not in ("pol","pl") or not allowed(s.get("url") or ""): continue
-        name=s.get("movieReleaseName") or s.get("subtitleFileName") or "Polski"
+        name=s.get("movieReleaseName") or s.get("subtitleFileName") or tr('Polish')
         fps=s.get("fpsMilli")
         prefix=("%.3f fps  "%(fps/1000)) if isinstance(fps,(int,float)) and fps else ""
         rows.append((prefix+" ".join(name.split())[:85],s["url"]))
@@ -62,7 +63,7 @@ def local():
 def load(src):
     if src.startswith("https://"): b=get(src)
     else:
-        if src not in dict((p,True) for n,p in local()): raise Issue("Brak pliku.")
+        if src not in dict((p,True) for n,p in local()): raise Issue(tr('File missing.'))
         with open(src,"rb") as f: b=read_limit(f)
     return parse(b)
 
@@ -83,5 +84,5 @@ def parse(b):
         start,end=ms(match.groups()[:4]),ms(match.groups()[4:])
         lines=re.sub(r"<[^>]{1,120}>|\{\\[^}]{1,120}\}","",block[match.end():]).strip()
         if lines and end>start: cues.append((start,end,lines[:400]))
-    if not cues: raise Issue("Nie rozpoznano SRT/VTT. Wybierz inną wersję napisów.")
+    if not cues: raise Issue(tr('Unrecognized SRT/VTT. Try another subtitle file.'))
     return sorted(cues)

@@ -28,7 +28,7 @@ with TemporaryDirectory() as d:
  b.play((mid,'different-url'),True)
  cb=b.session.openWithCallback.call_args.args[0]
  opts=b.session.openWithCallback.call_args.kwargs['list']
- assert opts[0][0]=='Kontynuuj od 00:22:20'
+ assert opts[0][0]=='Resume from 00:22:20'
  cb(None)
  b.open_video.assert_not_called()
  for item in opts:

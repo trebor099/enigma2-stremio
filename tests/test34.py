@@ -23,6 +23,6 @@ with patch.object(c,'fetch',side_effect=[{}]+[dict(status='downloading',progress
 assert '23.0%' in msgs[1] and '1.00 MiB' in msgs[1]
 with patch.object(c,'fetch',side_effect=[{},ready,dict(filename='sample.rar')]):
  try:c.resolve(('a','4'),stop)
- except c.Problem as e:assert 'archiwum' in str(e)
+ except c.Problem as e:assert 'archive' in str(e)
  else:raise AssertionError
 print("Auto / manual / polling / archive OK")

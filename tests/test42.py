@@ -7,5 +7,5 @@ assert 'yellow' not in actions and 'audioSelection' not in actions
 assert actions['subtitleSelection']==p.menu_subs
 assert actions['red']==p.diagnostics
 actions['subtitleSelection']()
-assert p.session.openWithCallback.call_args.kwargs['title']=='Napisy'
+assert p.session.openWithCallback.call_args.kwargs['title']=='Subtitles'
 print('Subtitle menu OK, native audio unbound by plugin')

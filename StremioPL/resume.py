@@ -1,4 +1,5 @@
 """Local bookmarks keyed only by IMDb ID and optional season/episode."""
+from .i18n import tr
 import json, os, re, time
 
 PATH="/etc/enigma2/stremiopl.resume.json"
@@ -48,7 +49,7 @@ class Bookmark:
         now=time.monotonic()
         if self.pending and now-self.started>=30:
             self.failed=True
-            return "Nie udało się przewinąć. Zachowano poprzednią pozycję."
+            return tr('Could not seek. Previous position retained.')
         try:
             srv=session.nav.getCurrentService()
             seek=srv and srv.seek()

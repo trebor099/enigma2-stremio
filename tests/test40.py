@@ -48,9 +48,9 @@ with TemporaryDirectory() as d:
   redirect(final)
   assert t.resolve(pair,Event())==final
   redirect('/videos/downloading_v3.mp4')
-  blocked(lambda:t.resolve(pair,Event()),'przygotowuje')
+  blocked(lambda:t.resolve(pair,Event()),'preparing')
   redirect('/videos/failed_infringement_v3.mp4')
-  blocked(lambda:t.resolve(pair,Event()),'autorskie')
+  blocked(lambda:t.resolve(pair,Event()),'copyright')
   redirect('https://example.com/leak')
   blocked(lambda:t.resolve(pair,Event()),'HTTPS')
   redirect(final+'?key=testsecret')
@@ -58,5 +58,5 @@ with TemporaryDirectory() as d:
   op.return_value.open.side_effect=HTTPError(link,451,'',{},io.BytesIO(b''))
   blocked(lambda:t.resolve(pair,Event()),'451')
  t.activate(False)
- blocked(lambda:t.resolve(pair,Event()),'Włącz')
+ blocked(lambda:t.resolve(pair,Event()),'Enable')
  print('Torrentio RD OK')

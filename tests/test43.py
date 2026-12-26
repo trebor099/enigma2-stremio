@@ -20,5 +20,5 @@ b.toggle()
 assert '5001' in b['blueKey'].setText.call_args.args[0]
 b.action=b.addon_play
 b.footer()
-assert 'Test linku' in b['redKey'].setText.call_args.args[0]
+assert 'Test link' in b['redKey'].setText.call_args.args[0]
 print('Layout and footer OK')
