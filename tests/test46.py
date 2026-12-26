@@ -31,25 +31,28 @@ assert updater.allowed("https://release-assets.githubusercontent.com/file")
 
 payload = b"synthetic package"
 checksum = (hashlib.sha256(payload).hexdigest() + "  StremioPL_" + next_tag[1:] + "_all.ipk\n").encode()
-with patch.object(updater.shutil, "which", return_value="/usr/bin/opkg"), \
+with patch.object(updater, "save_log"), patch.object(updater, "verify_installed") as verify, \
+     patch.object(updater.shutil, "which", return_value="/usr/bin/opkg"), \
      patch.object(updater, "fetch", side_effect=[checksum, payload]), \
      patch.object(updater.subprocess, "run") as process:
     def inspected(args, **kwargs):
         if args == ["/usr/bin/opkg", "update"]:
-            return MagicMock(returncode=1)  # Cached package lists can still work.
+            return MagicMock(returncode=1, stdout=b"fixture")  # Cached package lists can still work.
         assert args[:2] == ["/usr/bin/opkg", "install"]
         assert Path(args[2]).read_bytes() == payload
         process.path = args[2]
-        return MagicMock(returncode=0)
+        return MagicMock(returncode=0, stdout=b"fixture")
     process.side_effect = inspected
     updater.install(next_tag, MagicMock())
     assert process.call_args_list[0].args[0] == ["/usr/bin/opkg", "update"]
     assert process.call_count == 2
+    verify.assert_called_once_with("/usr/bin/opkg", next_tag[1:])
     assert not Path(process.path).exists()
     assert updater.pending_restart
     updater.pending_restart = False
 
-with patch.object(updater.shutil, "which", return_value="/usr/bin/opkg"), \
+with patch.object(updater, "save_log"), patch.object(updater, "verify_installed") as verify, \
+     patch.object(updater.shutil, "which", return_value="/usr/bin/opkg"), \
      patch.object(updater, "fetch", side_effect=[checksum, b"corrupted"]), \
      patch.object(updater.subprocess, "run") as process:
     try:
@@ -59,9 +62,10 @@ with patch.object(updater.shutil, "which", return_value="/usr/bin/opkg"), \
         assert "checksum mismatch" in str(error)
     process.assert_not_called()
 
-with patch.object(updater.shutil, "which", return_value="/usr/bin/opkg"), \
+with patch.object(updater, "save_log"), patch.object(updater, "verify_installed") as verify, \
+     patch.object(updater.shutil, "which", return_value="/usr/bin/opkg"), \
      patch.object(updater, "fetch", side_effect=[checksum, payload]), \
-     patch.object(updater.subprocess, "run", return_value=MagicMock(returncode=1)):
+     patch.object(updater.subprocess, "run", return_value=MagicMock(returncode=1, stdout=b"fixture")):
     try:
         updater.install(next_tag, MagicMock())
         assert False

@@ -7,6 +7,11 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parent
 from StremioPL.version import VERSION
+
+# Distinct, reproducible timestamps prevent stale timestamp-based bytecode.
+major, minor, patch = (int(part) for part in VERSION.split("."))
+assert all(0 <= part < 1000 for part in (major, minor, patch))
+RELEASE_MTIME = 1700000000 + major * 1000000 + minor * 1000 + patch
 FILES = ("__init__.py", "client.py", "player.py", "plugin.py", "resume.py",
          "subs.py", "i18n.py", "pl.py", "torrentio.py", "ui.py", "updater.py", "version.py", "test.mkv", "test.mp4")
 PREFIX = "usr/lib/enigma2/python/Plugins/Extensions/StremioPL/"
@@ -22,12 +27,22 @@ Description: English and Polish Stremio catalogue and Real-Debrid client for Eni
 """
 
 
-def archive(files):
+POSTINST = b"""#!/bin/sh
+plugin_dir="${IPKG_INSTROOT:-}/usr/lib/enigma2/python/Plugins/Extensions/StremioPL"
+if [ -d "$plugin_dir" ]; then
+    find "$plugin_dir" -type f -name '*.pyc' -exec rm -f {} \; || exit 1
+fi
+exit 0
+"""
+
+
+def archive(files, executable=()):
     stream = io.BytesIO()
     with tarfile.open(fileobj=stream, mode="w", format=tarfile.USTAR_FORMAT) as tar:
         for path, data in files.items():
             entry = tarfile.TarInfo("./" + path)
-            entry.mode, entry.size = 0o644, len(data)
+            entry.mode, entry.size = (0o755 if path in executable else 0o644), len(data)
+            entry.mtime = RELEASE_MTIME
             tar.addfile(entry, io.BytesIO(data))
     return gzip.compress(stream.getvalue(), mtime=0)
 
@@ -36,7 +51,7 @@ def build():
     out = ROOT / "dist" / f"StremioPL_{VERSION}_all.ipk"
     out.parent.mkdir(exist_ok=True)
     data = {PREFIX + f: (ROOT / "StremioPL" / f).read_bytes() for f in FILES}
-    members = {"debian-binary": b"2.0\n", "control.tar.gz": archive({"control": CONTROL.encode()}),
+    members = {"debian-binary": b"2.0\n", "control.tar.gz": archive({"control": CONTROL.encode(), "postinst": POSTINST}, executable=("postinst",)),
                "data.tar.gz": archive(data)}
     with out.open("wb") as target:
         target.write(b"!<arch>\n")

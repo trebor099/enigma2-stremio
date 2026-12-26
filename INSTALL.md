@@ -8,7 +8,7 @@ A Python 3 Enigma2 image with opkg, the Python JSON and Twisted core packages, i
 
 ### Required packages
 
-The version 0.4.9 IPK declares these exact package names in its Depends field.
+The version 0.4.10 IPK declares these exact package names in its Depends field.
 
 | Package (opkg) | Purpose |
 |---|---|
@@ -68,7 +68,7 @@ Close the plugin before updating. Paste the following block into the receiver's 
 
 ```sh
 (
-  version=0.4.9
+  version=0.4.10
   base="https://github.com/trebor099/enigma2-stremio/releases/download/v$version"
   package="StremioPL_${version}_all.ipk"
   dir=$(mktemp -d /tmp/stremiopl.XXXXXX) || exit 1
@@ -102,6 +102,18 @@ The plugin reads a personal Real-Debrid token from `/etc/enigma2/stremiopl.token
 Under Settings, choose the local MKV and MP4 player test. Try the installed player modes, confirm picture and sound, and use your remote's audio and subtitle controls. A local test cannot establish whether a particular online file or codec will play.
 
 ## Troubleshooting
+
+If earlier updates report success but still display the old version after restarting, stale Python bytecode may be responsible. Version 0.4.10 introduces distinct source timestamps and removes cached bytecode from the plugin's own directory during installation. On an affected receiver, run the following over SSH and then restart the Enigma2 graphical interface.
+
+```sh
+opkg list-installed | grep '^enigma2-plugin-extensions-stremiopl '
+cd /usr/lib/enigma2/python/Plugins/Extensions/StremioPL &&
+find . -type f -name '*.pyc' -exec rm -f {} \; &&
+python3 -B -c 'import version; print(version.VERSION)'
+```
+
+Starting with 0.4.10, future in-plugin updates verify the installed package and source version. Package-manager output is kept locally in `/tmp/stremiopl-update.log` (root-only). Review the log and redact any private feed URLs before sharing it.
+
 
 HTTP 429 can indicate a rate limit. Wait before retrying. HTTP 451 is an access refusal reported by the provider for a particular request. A working source on another device does not establish that the requests are identical. Avoid posting tokens, private streaming URLs or account data in logs or issues.
 

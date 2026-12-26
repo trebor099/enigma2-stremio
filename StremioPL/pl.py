@@ -214,3 +214,8 @@ PL.update({
 })
 
 PL["Refreshing package list…"] = "Odświeżanie listy pakietów…"
+
+PL.update({
+    "Package installation failed (opkg exit %d). See /tmp/stremiopl-update.log.": "Instalacja nie powiodła się (kod opkg %d). Zobacz /tmp/stremiopl-update.log.",
+    "Installation could not be verified. Check /tmp/stremiopl-update.log.": "Nie udało się potwierdzić instalacji. Sprawdź /tmp/stremiopl-update.log.",
+})

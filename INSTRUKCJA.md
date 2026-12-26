@@ -1,8 +1,8 @@
-# Stremio PL 0.4.9 • instalacja i obsługa
+# Stremio PL 0.4.10 • instalacja i obsługa
 
 [English](INSTALL.md) | **Polski**
 
-[Strona projektu](README.pl.md) · [Wydanie v0.4.9](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.4.9)
+[Strona projektu](README.pl.md) · [Wydanie v0.4.10](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.4.10)
 
 ## 1. Przygotowanie dekodera
 
@@ -10,7 +10,7 @@ Potrzebujesz OpenPLi 10 z Pythonem 3, dostępu SSH i adresu IP dekodera. Adres s
 
 ### Wymagane pakiety
 
-Pakiet IPK w wersji 0.4.9 deklaruje poniższe dokładne nazwy zależności w polu Depends.
+Pakiet IPK w wersji 0.4.10 deklaruje poniższe dokładne nazwy zależności w polu Depends.
 
 | Pakiet (opkg) | Zastosowanie |
 |---|---|
@@ -57,7 +57,7 @@ Wklej poniższy blok w sesji SSH dekodera. Polecenia pobiorą pakiet i sumę kon
 
 ```sh
 (
-  version=0.4.9
+  version=0.4.10
   base="https://github.com/trebor099/enigma2-stremio/releases/download/v$version"
   package="StremioPL_${version}_all.ipk"
   dir=$(mktemp -d /tmp/stremiopl.XXXXXX) || exit 1
@@ -98,6 +98,19 @@ Po instalacji i po zakończeniu nagrań wybierz w menu zasilania **Restart inter
 ### Aktualizacja pilotem z poziomu wtyczki
 
 Od wersji 0.4.7 wybierz **Ustawienia → Sprawdź aktualizacje**. Wtyczka wyświetli aktualną wersję, sprawdzi wydania GitHuba i zapyta o zgodę na instalację nowszego wydania. Wersje testowe są wyraźnie oznaczone. Przed instalacją weryfikowana jest suma SHA-256. Od wersji 0.4.9 mechanizm aktualizacji próbuje również odświeżyć listy pakietów. Podczas instalacji nie odłączaj zasilania. Po zakończeniu nagrań zrestartuj interfejs Enigma2 z menu zasilania. Ustawienia i token pozostają zapisane.
+
+### Po aktualizacji nadal widać starą wersję
+
+W starszych wydaniach pamięć podręczna Pythona mogła zachować stary numer wersji. Instalator 0.4.10 zmienia znaczniki czasu plików i usuwa stare skompilowane pliki z katalogu wtyczki. Jeśli problem wystąpił w poprzednim wydaniu, wykonaj na dekoderze przez SSH:
+
+```sh
+opkg list-installed | grep '^enigma2-plugin-extensions-stremiopl '
+cd /usr/lib/enigma2/python/Plugins/Extensions/StremioPL &&
+find . -type f -name '*.pyc' -exec rm -f {} \; &&
+python3 -B -c 'import version; print(version.VERSION)'
+```
+
+Po wyczyszczeniu pamięci podręcznej zrestartuj interfejs Enigma2. Od wersji 0.4.10 mechanizm aktualizacji sprawdza zainstalowaną wersję i zapisuje lokalnie wynik opkg w `/tmp/stremiopl-update.log` (dostęp dla roota). Przed udostępnieniem logu usuń prywatne adresy feedów.
 
 ## 3. Konto Real-Debrid
 

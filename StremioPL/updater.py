@@ -20,6 +20,8 @@ DOWNLOAD = "https://github.com/" + REPO + "/releases/download/"
 HOSTS = {"api.github.com", "github.com", "release-assets.githubusercontent.com",
          "objects.githubusercontent.com", "github-releases.githubusercontent.com"}
 pending_restart = False
+LOG_PATH = Path("/tmp/stremiopl-update.log")
+PACKAGE_NAME = "enigma2-plugin-extensions-stremiopl"
 
 
 def allowed(url):
@@ -106,6 +108,35 @@ def expected_hash(data, package):
     return matches[0]
 
 
+def save_log(output):
+    """Keep package-manager output locally, with permissions limited to root."""
+    fd, temporary = tempfile.mkstemp(prefix=".stremiopl-update-", dir=str(LOG_PATH.parent))
+    try:
+        with open(fd, "wb") as target:
+            target.write(output[-128 * 1024:])
+        Path(temporary).replace(LOG_PATH)
+    finally:
+        try:
+            Path(temporary).unlink()
+        except FileNotFoundError:
+            pass
+
+
+def verify_installed(opkg, expected):
+    result = subprocess.run([opkg, "status", PACKAGE_NAME], stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, check=False)
+    status = result.stdout.decode("utf-8", errors="replace")
+    matches = re.findall(r"^Version:\s*(\S+)\s*$", status, re.M)
+    states = re.findall(r"^Status:\s*(.*?)\s*$", status, re.M)
+    source = Path(__file__).with_name("version.py").read_text(encoding="utf-8")
+    versions = re.findall(r'^VERSION\s*=\s*"([^"]+)"\s*$', source, re.M)
+    if (result.returncode or matches != [expected]
+            or len(states) != 1 or states[0].split()[-1:] != ["installed"]
+            or versions != [expected]):
+        raise Problem(tr("Installation could not be verified. Check /tmp/stremiopl-update.log."))
+
+
+
 def install(tag, progress):
     global pending_restart
     parsed = version_tuple(tag)
@@ -130,13 +161,16 @@ def install(tag, progress):
             progress(tr("Refreshing package list…"))
             # An unavailable feed must not prevent installing a package whose
             # dependencies are already present or available in the cached index.
-            subprocess.run([opkg, "update"], stdout=subprocess.PIPE,
+            refresh = subprocess.run([opkg, "update"], stdout=subprocess.PIPE,
                            stderr=subprocess.STDOUT, check=False)
             progress(tr("Installing update. Please wait…"))
             result = subprocess.run([opkg, "install", str(path)], stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT, check=False)
+            save_log(b"=== opkg update ===\n" + refresh.stdout +
+                     b"\n=== opkg install ===\n" + result.stdout)
             if result.returncode:
-                raise Problem(tr("Package installation failed (opkg exit %d).") % result.returncode)
+                raise Problem(tr("Package installation failed (opkg exit %d). See /tmp/stremiopl-update.log.") % result.returncode)
+            verify_installed(opkg, tag[1:])
     except OSError as exc:
         raise Problem(tr("Could not install the update.")) from exc
     pending_restart = True
