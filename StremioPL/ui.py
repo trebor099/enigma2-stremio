@@ -12,7 +12,7 @@ from Components.Label import Label
 from Components.MenuList import MenuList
 from enigma import eServiceReference, eTimer
 from twisted.internet.threads import deferToThread
-from . import client as api, resume, updater
+from . import client as api, resume, updater, preferences, addons
 from .version import VERSION
 from . import torrentio as rdaddon
 
@@ -77,6 +77,9 @@ class Browser(Screen):
         self.show_page(tr('Settings'),[(switch,"switch"),
             (tr('Test Real-Debrid connection'),"test"),
             (tr('Local MKV and MP4 player test'),"localtest"),
+            (tr('Subtitle language: ')+preferences.label(preferences.get('subtitles')),"subtitle_language"),
+            (tr('Preferred audio: ')+preferences.label(preferences.get('audio'),'audio'),"audio_language"),
+            (tr('Stremio add-ons'),"addons"),
             (tr('Check for updates'),"update"),
             (tr('Language: ')+language().upper(),"language")],self.choose)
 
@@ -171,7 +174,7 @@ class Browser(Screen):
 
     def footer(self):
         test=self.action==self.localtest
-        link=self.action in (self.play,self.addon_play)
+        link=self.action in (self.play,self.addon_play,self.external_play)
         self["redKey"].setText(tr('Test link after playback') if link else tr('Playback diagnostics'))
         self["blueKey"].setText(tr('Mode from list') if test else tr('Player  ')+str(self.mode))
         self["help"].setText(tr('OK  play 12 s     EXIT  back     Mode depends on sample') if test else
@@ -276,6 +279,13 @@ class Browser(Screen):
             self.history.append((self.title_text,self.rows,self.action,self["items"].getSelectedIndex()))
             self.settings()
             return
+        if kind in ("subtitle_language","audio_language"):
+            self.choose_media_language("subtitles" if kind=="subtitle_language" else "audio")
+            return
+        if kind=="addons":
+            self.history.append((self.title_text,self.rows,self.action,self["items"].getSelectedIndex()))
+            self.addon_settings()
+            return
         if kind=="update":
             self.check_update()
             return
@@ -315,6 +325,70 @@ class Browser(Screen):
         elif kind.startswith("?"):
             self.session.openWithCallback(lambda q:self.browse(kind[1:],q.strip()) if q and q.strip() else None,VirtualKeyBoard,title=tr('Movie title') if kind=="?movie" else tr('Series title'),text="")
         else: self.browse(kind,"")
+
+    def choose_media_language(self, kind):
+        from Screens.ChoiceBox import ChoiceBox
+        rows=preferences.choices(kind)
+        def selected(row):
+            if not row: return
+            try:
+                preferences.set_value(kind,row[1])
+                self.settings()
+            except OSError:
+                self["detail"].setText(tr('Could not save setting.'))
+        title=tr('Subtitle language') if kind=="subtitles" else tr('Preferred audio language')
+        self.session.openWithCallback(selected,ChoiceBox,title=title,list=rows,
+                                      selection=next(i for i,row in enumerate(rows) if row[1]==preferences.get(kind)))
+
+    def addon_settings(self):
+        rows=[(tr('Add Stremio manifest…'),None)]
+        for i,row in enumerate(addons.entries()):
+            status=tr('Enabled') if row.get("enabled") else tr('Disabled')
+            rows.append(("%d. %s • %s"%(i+1,row["name"],status),row))
+        self.show_page(tr('Stremio add-ons'),rows,self.manage_addon)
+
+    def manage_addon(self, row):
+        from Screens.ChoiceBox import ChoiceBox
+        from Screens.MessageBox import MessageBox
+        if row is None:
+            def entered(value):
+                if not value: return
+                def confirmed(answer):
+                    if not answer: return
+                    def added(result):
+                        try:
+                            addons.add(result)
+                            self.addon_settings()
+                            self["detail"].setText(tr('Add-on saved.'))
+                        except (api.Problem,OSError) as exc:
+                            self["detail"].setText(str(exc) if isinstance(exc,api.Problem) else tr('Could not save setting.'))
+                    self.run(lambda stop:addons.inspect(value),added)
+                self.session.openWithCallback(confirmed,MessageBox,
+                    tr('Connect only to an add-on you trust. Its URL may contain account credentials. Selected title IDs will be sent to this add-on. Continue?'),
+                    MessageBox.TYPE_YESNO,default=False)
+            self.session.openWithCallback(entered,VirtualKeyBoard,title=tr('Stremio manifest.json URL'),text="")
+            return
+        def operate(choice):
+            if not choice: return
+            cmd=choice[1]
+            if cmd=="test":
+                self.run(lambda stop:addons.inspect(row["url"]),lambda value:self["detail"].setText(tr('Add-on connection OK.')))
+            else:
+                def apply(answer=True):
+                    if not answer: return
+                    try:
+                        addons.change(row["url"],cmd)
+                        self.cached=None
+                        self.addon_settings()
+                    except (api.Problem,OSError):
+                        self["detail"].setText(tr('Could not save setting.'))
+                if cmd=="remove":
+                    self.session.openWithCallback(apply,MessageBox,tr('Remove this add-on?'),MessageBox.TYPE_YESNO,default=False)
+                else: apply()
+        self.session.openWithCallback(operate,ChoiceBox,title=row["name"],list=[
+            (tr('Test add-on connection'),"test"),
+            (tr('Disable add-on') if row.get("enabled") else tr('Enable add-on'),"toggle"),
+            (tr('Remove add-on'),"remove")])
 
     def ask_restart(self, version):
         from Screens.MessageBox import MessageBox
@@ -384,10 +458,27 @@ class Browser(Screen):
 
     def sources(self,mid):
         self.current_mid=mid
-        if rdaddon.enabled():
+        kind="series" if ":" in mid else "movie"
+        others=[r for r in addons.entries() if r.get("enabled") and kind in r.get("types",[])]
+        if others:
+            rows=([("Torrentio RD",(mid,None))] if rdaddon.enabled() else [])
+            rows.extend(("%d. %s"%(i+1,row["name"]),(mid,row)) for i,row in enumerate(others))
+            self.history.append((self.title_text,self.rows,self.action,self["items"].getSelectedIndex()))
+            self.show_page(tr('Select stream provider'),rows,self.provider_sources)
+        elif rdaddon.enabled():
+            self.provider_sources((mid,None))
+        else:
+            self["detail"].setText(tr('Connect Torrentio RD or add a Stremio provider in Settings.'))
+
+    def provider_sources(self,pair):
+        mid,row=pair
+        if row is None:
             self.load(tr('Torrentio RD   /   select a source'),lambda stop:rdaddon.streams(mid),self.addon_play)
-            return
-        self["detail"].setText(tr('Connect Torrentio RD in Settings to see RD sources.'))
+        else:
+            self.load(row["name"],lambda stop:addons.sources(row,mid),self.external_play)
+
+    def external_play(self,pair):
+        self.play(pair,"external")
 
     def addon_play(self,pair):
         if "[rd download]" in self["items"].getCurrent().lower():
@@ -407,7 +498,7 @@ class Browser(Screen):
         self.run(lambda stop:api.files(source,stop),listed)
 
     def probe(self):
-        if self.job or self.action not in (self.play,self.addon_play): return
+        if self.job or self.action not in (self.play,self.addon_play,self.external_play): return
         if not self.cached or self.cached[0]!=self.rows[self["items"].getSelectedIndex()][1]:
             self["detail"].setText(tr('First play the selected file with OK.'))
             return
@@ -445,33 +536,13 @@ class Browser(Screen):
             ref.setName(name)
             self.detail()
             from .player import FilmPlayer
-            player=self.session.openWithCallback(self.returned,FilmPlayer,ref,mid,self.mode,point)
-            prefer_polish(player)
+            self.session.openWithCallback(self.returned,FilmPlayer,ref,mid,self.mode,point)
         if self.cached and self.cached[0]==pair and monotonic()-self.cached[2]<180:
             start(self.cached[1])
         else:
             self.cached=None
-            resolver=rdaddon.resolve if addon else api.resolve
+            resolver=(lambda pair,stop: pair[1]) if addon=="external" else rdaddon.resolve if addon else api.resolve
             self.run(lambda stop:resolver(pair,stop),start)
             if self.job:
                 self["help"].setText(tr('EXIT  cancel'))
-                if addon: self["detail"].setText(tr('Torrentio RD • checking link…'))
-
-def prefer_polish(player):
-    timer=eTimer()
-    left=[6]
-    def check():
-        left[0]-=1
-        try:
-            if player.manual or player.selected_subtitle: return
-            subs=player.getCurrentServiceSubtitle()
-            for item in (subs and subs.getSubtitleList()) or []:
-                if len(item)>=5 and str(item[4]).lower() in ("pol","pl","polish","polski"):
-                    player.enableSubtitle(item)
-                    return
-        except Exception:
-            return
-        if left[0]>0: timer.start(1500,True)
-    timer.callback.append(check)
-    player.onClose.append(timer.stop)
-    timer.start(1500,True)
+                if addon is True: self["detail"].setText(tr('Torrentio RD • checking link…'))

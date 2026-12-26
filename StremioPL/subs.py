@@ -1,6 +1,7 @@
 """Film subtitles. No account data, no sharing headers with other APIs."""
 from .i18n import tr
 from .version import VERSION
+from . import preferences
 import json, os, re, ssl, gzip, io
 import urllib.request as http
 from urllib.parse import urlsplit
@@ -42,9 +43,13 @@ def online(mid):
     if not re.fullmatch(r"tt[0-9]+",mid): raise Issue(tr('Online search is available for movies.'))
     data=json.loads(get("https://opensubtitles-v3.strem.io/subtitles/movie/"+mid+".json"))
     rows=[]
+    preferred=preferences.effective("subtitles")
     for s in data.get("subtitles",[]):
-        if s.get("lang") not in ("pol","pl") or not allowed(s.get("url") or ""): continue
-        name=s.get("movieReleaseName") or s.get("subtitleFileName") or tr('Polish')
+        if not isinstance(s,dict): continue
+        code=preferences.normalize(s.get("lang"))
+        if (preferred and code != preferred) or not allowed(s.get("url") or ""): continue
+        name=s.get("movieReleaseName") or s.get("subtitleFileName") or preferences.label(code or "?")
+        if not preferred: name=preferences.label(code or "?")+" • "+name
         fps=s.get("fpsMilli")
         prefix=("%.3f fps  "%(fps/1000)) if isinstance(fps,(int,float)) and fps else ""
         rows.append((prefix+" ".join(name.split())[:85],s["url"]))

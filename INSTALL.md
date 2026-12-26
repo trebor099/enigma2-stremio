@@ -8,7 +8,7 @@ A Python 3 Enigma2 image with opkg, the Python JSON and Twisted core packages, i
 
 ### Required packages
 
-The version 0.4.10 IPK declares these exact package names in its Depends field.
+The version 0.5.0 IPK declares these exact package names in its Depends field.
 
 | Package (opkg) | Purpose |
 |---|---|
@@ -68,7 +68,7 @@ Close the plugin before updating. Paste the following block into the receiver's 
 
 ```sh
 (
-  version=0.4.10
+  version=0.5.0
   base="https://github.com/trebor099/enigma2-stremio/releases/download/v$version"
   package="StremioPL_${version}_all.ipk"
   dir=$(mktemp -d /tmp/stremiopl.XXXXXX) || exit 1
@@ -93,9 +93,17 @@ Starting with version 0.4.7, open **Settings → Check for updates**. From versi
 
 ## Language and account
 
-New installations start in English. Select **Settings → Language** and press OK to switch to Polish. Choose **Ustawienia → Język** to switch back. Updates preserve a saved choice in `/etc/enigma2/stremiopl.language`. Provider metadata and receiver menus keep their own language. Online subtitle search currently targets Polish.
+New installations start in English. Select **Settings → Language** and press OK to switch to Polish. Choose **Ustawienia → Język** to switch back. Updates preserve a saved choice in `/etc/enigma2/stremiopl.language`. Provider metadata and receiver menus keep their own language.
 
 The plugin reads a personal Real-Debrid token from `/etc/enigma2/stremiopl.token`. Create this file securely on the receiver and restrict permissions with `chmod 600 /etc/enigma2/stremiopl.token`. Never publish or share the token. Select Connect Torrentio RD under Settings and confirm the warning. The token is sent to Torrentio in its HTTPS request URL. Choose **Test Real-Debrid connection** to verify the account. Disconnect turns off Torrentio RD but retains the token on the receiver.
+
+## Media language and add-ons (0.5.0)
+
+In **Settings → Subtitle language** and **Preferred audio**, choose Automatic (decoder language), a specific language, or All languages / No preference. The plugin UI language remains independent. Online subtitle search supports movies through OpenSubtitles. Embedded subtitle and audio preferences are applied once when tracks are available; manual selection is still available. If no matching track exists, the player retains its normal audio/subtitle behavior. Settings are saved in /etc/enigma2/stremiopl.media.json (mode 600).
+
+In **Settings → Stremio add-ons → Add Stremio manifest**, enter the configured HTTPS manifest.json address (stremio:// is converted to HTTPS). Confirm the trust warning. Select a saved provider to test, enable, disable, or remove it. Select the stream provider after choosing a film or episode. Only direct HTTPS streams for IMDb movie/series IDs are currently supported; torrent-only entries, external web players, archive links, and sources requiring custom proxy headers are not supported. Catalog/meta/subtitle resources from third-party manifests and dedicated AllDebrid/Premiumize/TorBox account API clients are not implemented. Those services may work with compatible configured add-ons, but have not been tested. OpenSubtitles and the existing Torrentio RD integration remain separate. Use only media you are authorized to access.
+
+Manifest URLs can contain private credentials; they are stored locally in /etc/enigma2/stremiopl.addons.json (mode 600). Use trusted providers only, avoid sharing configuration or playback URLs, and do not publish account data or logs. Add-ons receive selected title IDs only when selected. The plugin does not share the existing RD token with additional providers.
 
 ## Check playback
 

@@ -8,7 +8,7 @@ from Screens.InfoBar import MoviePlayer
 from Screens.MessageBox import MessageBox
 from Screens.ChoiceBox import ChoiceBox
 from twisted.internet.threads import deferToThread
-from . import subs, resume
+from . import subs, resume, preferences
 
 class Caption(Screen):
     def __init__(self,session):
@@ -49,7 +49,56 @@ class FilmPlayer(MoviePlayer):
         self.stats_timer.callback.append(self.sample)
         self.stats_timer.start(1000,False)
         self.onClose.append(self.stats_timer.stop)
+        self.preference_timer=eTimer()
+        self.preference_timer.callback.append(self.prefer_tracks)
+        self.preference_attempts=6
+        self.audio_pending=True
+        self.subtitle_pending=True
+        if not mid.startswith("local:"): self.preference_timer.start(500,True)
+        self.onClose.append(self.preference_timer.stop)
 
+
+    def prefer_tracks(self):
+        """Apply each preference once when tracks appear; never retry after manual selection."""
+        if self.dead or self.ending: return
+        self.preference_attempts -= 1
+        if self.audio_pending:
+            code = preferences.effective("audio")
+            if not code: self.audio_pending = False
+            else:
+                try:
+                    service = self.session.nav.getCurrentService()
+                    tracks = service and service.audioTracks()
+                    count = tracks.getNumberOfTracks() if tracks else 0
+                    if count:
+                        self.audio_pending = False
+                        current = tracks.getCurrentTrack()
+                        if not (0 <= current < count and preferences.matches(tracks.getTrackInfo(current).getLanguage(), code)):
+                            for i in range(count):
+                                if preferences.matches(tracks.getTrackInfo(i).getLanguage(), code):
+                                    tracks.selectTrack(i)
+                                    break
+                except Exception: pass
+        if self.subtitle_pending:
+            code = preferences.effective("subtitles")
+            if not code or self.manual: self.subtitle_pending = False
+            else:
+                try:
+                    st = self.getCurrentServiceSubtitle()
+                    rows = (st and st.getSubtitleList()) or []
+                    if rows:
+                        self.subtitle_pending = False
+                        for row in rows:
+                            if len(row) >= 5 and preferences.matches(row[4], code):
+                                self.enableSubtitle(row)
+                                break
+                except Exception: pass
+        if self.preference_attempts > 0 and (self.audio_pending or self.subtitle_pending):
+            self.preference_timer.start(1000, True)
+
+    def audioSelection(self, *args, **kwargs):
+        self.audio_pending = False
+        return super().audioSelection(*args, **kwargs)
 
     def sample(self):
         if self.ending or self.dead: return
@@ -113,9 +162,10 @@ class FilmPlayer(MoviePlayer):
 
     def menu_subs(self):
         self.ticket+=1
+        self.subtitle_pending=False
         choices=[]
         if ":" not in self.mid:
-            choices.append((tr('Download Polish subtitles • OpenSubtitles'),"online"))
+            choices.append((tr('Download subtitles • OpenSubtitles'),"online"))
         choices.extend([(tr('Load SRT / VTT file'),"local"),(tr('Disable subtitles'),"off")])
         if self.cues:
             choices.extend([(tr('Show 0.5 s earlier'),"earlier"),(tr('Show 0.5 s later'),"later"),(tr('Reset subtitle delay'),"zero")])

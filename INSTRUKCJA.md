@@ -1,8 +1,8 @@
-# Stremio PL 0.4.10 • instalacja i obsługa
+# Stremio PL 0.5.0 • instalacja i obsługa
 
 [English](INSTALL.md) | **Polski**
 
-[Strona projektu](README.pl.md) · [Wydanie v0.4.10](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.4.10)
+[Strona projektu](README.pl.md) · [Wydanie v0.5.0](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.5.0)
 
 ## 1. Przygotowanie dekodera
 
@@ -10,7 +10,7 @@ Potrzebujesz OpenPLi 10 z Pythonem 3, dostępu SSH i adresu IP dekodera. Adres s
 
 ### Wymagane pakiety
 
-Pakiet IPK w wersji 0.4.10 deklaruje poniższe dokładne nazwy zależności w polu Depends.
+Pakiet IPK w wersji 0.5.0 deklaruje poniższe dokładne nazwy zależności w polu Depends.
 
 | Pakiet (opkg) | Zastosowanie |
 |---|---|
@@ -57,7 +57,7 @@ Wklej poniższy blok w sesji SSH dekodera. Polecenia pobiorą pakiet i sumę kon
 
 ```sh
 (
-  version=0.4.10
+  version=0.5.0
   base="https://github.com/trebor099/enigma2-stremio/releases/download/v$version"
   package="StremioPL_${version}_all.ipk"
   dir=$(mktemp -d /tmp/stremiopl.XXXXXX) || exit 1
@@ -133,6 +133,14 @@ Po wybraniu **Ustawienia → Połącz Torrentio RD** i potwierdzeniu zgody klucz
 - **[RD+]** oznacza źródło wskazane przez dodatek jako gotowe. Dostępność może się zmienić.
 - **[RD download]** wymaga potwierdzenia zlecenia pobrania. Po przygotowaniu pliku odśwież listę źródeł.
 
+## Język napisów, audio i dodatkowe API (0.5.0)
+
+W **Ustawienia → Język napisów / Preferowane audio** wybierz Automatycznie (język dekodera), konkretny język lub Wszystkie języki / Bez preferencji. Język menu wtyczki pozostaje niezależny. OpenSubtitles wyszukuje napisy do filmów według preferencji. Wbudowane napisy i audio są wybierane po udostępnieniu ścieżek przez odtwarzacz; ręczny wybór pozostaje dostępny. Gdy brak pasującej ścieżki, pozostaje standardowe zachowanie odtwarzacza. Ustawienia są zapisywane lokalnie w /etc/enigma2/stremiopl.media.json (uprawnienia 600).
+
+W **Ustawienia → Dodatki Stremio → Dodaj manifest Stremio** wpisz skonfigurowany adres HTTPS manifest.json (stremio:// zostanie zamienione na HTTPS). Potwierdź komunikat zaufania. Zapisany dodatek można testować, włączać, wyłączać lub usuwać. Po wybraniu filmu lub odcinka wybierz dostawcę źródeł. Obsługiwane są bezpośrednie źródła HTTPS dla identyfikatorów IMDb filmów i seriali. Nie są obsługiwane źródła wyłącznie torrentowe, zewnętrzne odtwarzacze WWW, archiwa ani źródła wymagające dodatkowych nagłówków proxy. Zasoby katalogów, metadanych i napisów z dodatkowych manifestów oraz osobne klienty API kont AllDebrid/Premiumize/TorBox nie są jeszcze wdrożone. Te usługi mogą działać za pośrednictwem zgodnego skonfigurowanego dodatku, ale nie zostały przetestowane. OpenSubtitles i Torrentio RD zachowują dotychczasowe integracje. Korzystaj wyłącznie z materiałów, do których masz uprawnienia.
+
+Adresy manifestów mogą zawierać dane dostępu i są przechowywane lokalnie w /etc/enigma2/stremiopl.addons.json (uprawnienia 600). Korzystaj z zaufanych dostawców, nie udostępniaj konfiguracji, adresów odtwarzania ani logów z danymi konta. Dodatek otrzymuje identyfikator tytułu tylko po jego wybraniu. Wtyczka nie przekazuje klucza RD do dodatkowych dostawców.
+
 ## 4. Obsługa pilotem
 
 | Przycisk | W katalogu | Podczas odtwarzania |
@@ -147,7 +155,7 @@ Po wybraniu **Ustawienia → Połącz Torrentio RD** i potwierdzeniu zgody klucz
 
 **Audio.** Jeżeli obraz jest widoczny, a dźwięku brak, przed uruchomieniem pliku przełącz tryb niebieskim przyciskiem na 5001 (GstPlayer). Na testowym SF8008 pomogło to przy odtwarzaniu MKV. Tryb 5002 wymaga ExtePlayer3. Wersja 0.4.7 pokazuje wszystkie tryby niezależnie od zainstalowanych pakietów i zaczyna od 4097. Lektor musi być dostępny w ścieżce audio materiału.
 
-**Napisy.** Podczas odtwarzania naciśnij SUBTITLE. Wybierz napisy wbudowane, pobieranie polskich napisów do filmu lub lokalny plik SRT/VTT z `/tmp`, `/media/hdd/napisy` albo `/media/usb/napisy`. Dla napisów zewnętrznych można zmieniać przesunięcie co 0,5 s. Wyszukiwanie online dotyczy filmów. Pliki w `/tmp` mogą zniknąć po restarcie.
+**Napisy.** Podczas odtwarzania naciśnij SUBTITLE. Wybierz napisy wbudowane, pobieranie napisów do filmu w wybranym języku lub lokalny plik SRT/VTT z `/tmp`, `/media/hdd/napisy` albo `/media/usb/napisy`. Dla napisów zewnętrznych można zmieniać przesunięcie co 0,5 s. Wyszukiwanie online dotyczy filmów. Pliki w `/tmp` mogą zniknąć po restarcie.
 
 **Wznawianie.** Po minimum 10 s oglądania wyjdź przez EXIT lub STOP. Przy następnym otwarciu wybierz kontynuację lub odtwarzanie od początku. Zapis działa oddzielnie dla filmów i odcinków. Wtyczka zapisuje też postęp co około minutę w `/etc/enigma2/stremiopl.resume.json`. Wznawianie wymaga obsługi przewijania. Inna wersja montażowa filmu może mieć inną oś czasu.
 
@@ -162,7 +170,7 @@ Po wybraniu **Ustawienia → Połącz Torrentio RD** i potwierdzeniu zgody klucz
 | HTTP 429 albo RD 34 | Zaczekaj do końca wskazanej przerwy. Nie ponawiaj wielokrotnie żądania. |
 | HTTP 451 albo RD 35 | Usługa odmawia dostępu z powodów prawnych. RD 35 oznacza blokadę prawnoautorską. W razie pomyłki skontaktuj się z dostawcą. |
 | Archiwum RAR | Wtyczka nie rozpakowuje archiwów. |
-| Brak polskich napisów | Sprawdź dostępne wersje napisów i wypróbuj własny plik SRT. |
+| Brak napisów w wybranym języku | Sprawdź dostępne wersje napisów i wypróbuj własny plik SRT. |
 
 ## Testy
 

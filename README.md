@@ -12,13 +12,14 @@ Stremio PL is an independent Enigma2 plugin for browsing movies and series and p
 - Switch the interface between Polish and English under Settings → Language (English by default).
 - Check and install newer releases from GitHub in Settings, using the remote control.
 - Test local MKV and MP4 playback, select a player mode and resume playback.
-- Select audio and subtitle tracks. Online subtitle search currently targets Polish subtitles.
+- Add trusted Stremio manifest URLs for compatible HTTPS movie and series streams; enable, disable, test or remove providers.
+- Select audio and subtitle tracks. Subtitle search and preferred audio follow the receiver language by default, with independent overrides.
 
 ## Installation
 
 See the [required packages and recommended players](INSTALL.md#requirements) before installing. The IPK declares dependencies for opkg.
 
-Install or update directly on the receiver over SSH using the commands in [INSTALL.md](INSTALL.md). The procedure downloads the [0.4.10 test package](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.4.10), checks SHA-256 and installs it with opkg. You can also build from source with `python3 build.py`.
+Install or update directly on the receiver over SSH using the commands in [INSTALL.md](INSTALL.md). The procedure downloads the [0.5.0 test package](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.5.0), checks SHA-256 and installs it with opkg. You can also build from source with `python3 build.py`.
 
 [Polish installation guide](INSTRUKCJA.md)
 

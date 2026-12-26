@@ -13,7 +13,7 @@ major, minor, patch = (int(part) for part in VERSION.split("."))
 assert all(0 <= part < 1000 for part in (major, minor, patch))
 RELEASE_MTIME = 1700000000 + major * 1000000 + minor * 1000 + patch
 FILES = ("__init__.py", "client.py", "player.py", "plugin.py", "resume.py",
-         "subs.py", "i18n.py", "pl.py", "torrentio.py", "ui.py", "updater.py", "version.py", "test.mkv", "test.mp4")
+         "subs.py", "preferences.py", "addons.py", "i18n.py", "pl.py", "torrentio.py", "ui.py", "updater.py", "version.py", "test.mkv", "test.mp4")
 PREFIX = "usr/lib/enigma2/python/Plugins/Extensions/StremioPL/"
 CONTROL = f"""Package: enigma2-plugin-extensions-stremiopl
 Version: {VERSION}
