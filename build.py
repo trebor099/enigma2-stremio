@@ -6,7 +6,7 @@ import io
 import tarfile
 
 ROOT = Path(__file__).resolve().parent
-from StremioPL.version import VERSION
+from legacy.StremioPL.version import VERSION
 
 # Distinct, reproducible timestamps prevent stale timestamp-based bytecode.
 major, minor, patch = (int(part) for part in VERSION.split("."))
@@ -27,18 +27,13 @@ Description: English and Polish Stremio catalogue and Real-Debrid client for Eni
 """
 
 
-POSTINST = b"""#!/bin/sh
+POSTINST = br"""#!/bin/sh
 plugin_dir="${IPKG_INSTROOT:-}/usr/lib/enigma2/python/Plugins/Extensions/StremioPL"
 if [ -d "$plugin_dir" ]; then
-    find "$plugin_dir" -type f -name '*.pyc' -exec rm -f {} \; || exit 1
+    find "$plugin_dir" -type f \( -name '*.pyc' -o -name '*.pyo' \) -exec rm -f {} \; || exit 1
 fi
-# Only invalidate this package's external OpenWebif registration hook.
-external_dir="${IPKG_INSTROOT:-}/usr/lib/enigma2/python/Plugins/Extensions/WebInterface/WebChilds/External"
-rm -f "$external_dir/StremioPLWebif.pyc" "$external_dir/StremioPLWebif.pyo" "$external_dir"/__pycache__/StremioPLWebif.*.pyc || exit 1
 exit 0
 """
-
-
 def archive(files, executable=()):
     stream = io.BytesIO()
     with tarfile.open(fileobj=stream, mode="w", format=tarfile.USTAR_FORMAT) as tar:
@@ -50,10 +45,11 @@ def archive(files, executable=()):
     return gzip.compress(stream.getvalue(), mtime=0)
 
 
-def build(legacy=False):
+def build(legacy=True):
+    if not legacy: raise ValueError("Legacy build only")
     suffix = "_py2_all.ipk" if legacy else "_all.ipk"
     out = ROOT / "dist" / ("legacy" if legacy else "") / f"StremioPL_{VERSION}{suffix}"
-    out.parent.mkdir(exist_ok=True)
+    out.parent.mkdir(parents=True,exist_ok=True)
     files = FILES
     control = CONTROL
     if legacy:
@@ -79,7 +75,7 @@ def build(legacy=False):
 
 
 if __name__ == "__main__":
-    for path in (build(), build(legacy=True)):
+    for path in (build(legacy=True),):
         line = f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n"
         (path.parent / "SHA256SUMS").write_text(line)
         print(line, end="")

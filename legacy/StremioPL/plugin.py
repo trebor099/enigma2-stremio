@@ -9,5 +9,6 @@ def main(session, **kwargs):
     session.open(Browser)
 
 def Plugins(**kwargs):
-    return [PluginDescriptor(name="Stremio PL Legacy", description=C.native(tr("Movies and series • Real-Debrid")),
+    # Python 2 must compare native byte names even with non-UTF8 DVB markers.
+    return [PluginDescriptor(name=C.native("Stremio PL Legacy"), description=C.native(tr("Movies and series • Real-Debrid")),
                              where=PluginDescriptor.WHERE_PLUGINMENU, fnc=main)]
