@@ -5,6 +5,10 @@
 Stremio PL is an independent Enigma2 plugin for browsing movies and series and playing supported Real-Debrid streams through Torrentio. It is not affiliated with Stremio, Torrentio, or Real-Debrid.
 
 
+## Experimental releases — 0.7.0
+
+The stable release remains 0.6.6. The test release has two independently maintained variants: [Python 3](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.7.0) and [Python 2.7 Legacy](https://github.com/trebor099/enigma2-stremio/releases/tag/legacy-v0.7.0). See the [automatic installer and English instructions](https://github.com/trebor099/enigma2-stremio/blob/release/0.7.0/INSTALL.md) and [Legacy limitations](https://github.com/trebor099/enigma2-stremio/blob/release/0.7.0/LEGACY.md). Do not install both packages. Receiver compatibility testing remains pending.
+
 ## Features
 
 - Browse and search movie and series catalogues and view available posters.
