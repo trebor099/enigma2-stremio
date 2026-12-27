@@ -5,6 +5,10 @@
 Stremio PL is an independent Enigma2 plugin for browsing movies and series and playing supported Real-Debrid streams through Torrentio. It is not affiliated with Stremio, Torrentio, or Real-Debrid.
 
 
+## Experimental 0.7.0
+
+Independent Python 3 and Python 2.7 Legacy releases: [installation and automatic installer](INSTALL.md), [Legacy limitations](LEGACY.md). The stable 0.6.6 release remains recommended.
+
 ## Features
 
 - Browse and search movie and series catalogues and view available posters.

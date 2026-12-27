@@ -4,6 +4,23 @@
 
 [Strona projektu](README.pl.md) · [Wydanie v0.6.6](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.6.6)
 
+## Wydanie testowe 0.7.0 – Python 3 i Legacy Python 2.7
+
+Stabilne 0.6.6 pozostaje zalecaną wersją dla OpenPLi 10. Wydania testowe są niezależne:
+- Python 3.8+: `StremioPL_0.7.0_all.ipk` (tag `v0.7.0`).
+- Python 2.7.9+: `StremioPL_0.7.0_py2_all.ipk` (tag `legacy-v0.7.0`); [instrukcja Legacy](LEGACY.pl.md).
+
+Automatyczną instalację wykonaj po SSH na odbiorniku, po zamknięciu wtyczki. Pobierz i sprawdź skrypt przed uruchomieniem:
+
+```sh
+wget -O /tmp/stremiopl-install.sh https://raw.githubusercontent.com/trebor099/enigma2-stremio/release/0.7.0/install.sh
+sh /tmp/stremiopl-install.sh
+```
+
+Jeżeli wydanie testowe nie jest jeszcze dostępne w Releases, wyłącznie do testów gałęzi użyj: `sh /tmp/stremiopl-install.sh --preview`.
+
+Instalator rozpoznaje środowisko, weryfikuje sumę SHA-256 pakietu, odświeża feedy (niedostępny feed powoduje ostrzeżenie), instaluje wymagane zależności przez opkg i sprawdza wersję. Wymaga roota, wget, mktemp, awk, sha256sum. Nie zmieniaj systemowego Pythona i nie wymuszaj zależności. Przy błędzie nie restartuj dekodera; zgłoś wynik. Oba warianty mają tę samą nazwę pakietu w opkg – należy zainstalować tylko właściwy.
+
 ## 1. Przygotowanie dekodera
 
 Potrzebujesz OpenPLi 10 z Pythonem 3, dostępu SSH i adresu IP dekodera. Adres sprawdzisz w ustawieniach sieci Enigma2. Przed zmianami wykonaj kopię ustawień dekodera. Jeśli aktualizujesz wtyczkę, zamknij ją. Konfiguracja w katalogu `/etc/enigma2` pozostanie na miejscu.

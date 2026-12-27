@@ -2,6 +2,23 @@
 
 **English** | [Polski](INSTRUKCJA.md)
 
+## Experimental 0.7.0: Python 3 and Legacy Python 2.7
+
+Stable 0.6.6 remains the recommended OpenPLi 10 release. Experimental profiles are independent:
+- Python 3.8+: `StremioPL_0.7.0_all.ipk` (tag `v0.7.0`).
+- Python 2.7.9+: `StremioPL_0.7.0_py2_all.ipk` (tag `legacy-v0.7.0`); see [Legacy notes](LEGACY.md).
+
+Use the automatic installer only on a receiver, after closing the plugin. Download and review before running:
+
+```sh
+wget -O /tmp/stremiopl-install.sh https://raw.githubusercontent.com/trebor099/enigma2-stremio/release/0.7.0/install.sh
+sh /tmp/stremiopl-install.sh
+```
+
+If the pre-release is not yet available, use the explicitly marked branch preview only for testing: `sh /tmp/stremiopl-install.sh --preview`.
+
+The installer selects the runtime, verifies the package SHA-256, refreshes feeds (warning rather than abort if one fails), then installs dependencies using opkg and verifies the installed version. It requires root, wget, mktemp, awk and sha256sum. If installation fails, do not restart or force dependencies. Never replace the image's Python; use a current image if the runtime or certificates are incompatible. Both release builds use the same installed package name; install only the matching one.
+
 ## Requirements
 
 A Python 3 Enigma2 image with opkg, the Python JSON and Twisted core packages, internet access, and a Real-Debrid account for RD streams are required. Local playback tests work without an account or internet access. OpenPLi 10 has been used in development. OpenATV has not yet been verified on a receiver, so installation and playback cannot be guaranteed there.
@@ -84,7 +101,7 @@ Close the plugin before updating. Paste the following block into the receiver's 
 )
 ```
 
-The same block installs the plugin for the first time or updates an older version. For a future release, change the version number to the one listed in [Releases](https://github.com/trebor099/enigma2-stremio/releases). The current release is a pre-release, so the version is explicit. Do not remove the old package first. Settings, token and resume data are stored separately under /etc/enigma2.
+The same block installs the plugin for the first time or updates an older version. For a future release, change the version number to the one listed in [Releases](https://github.com/trebor099/enigma2-stremio/releases). The stable release version is explicit. Do not remove the old package first. Settings, token and resume data are stored separately under /etc/enigma2.
 
 If checksum verification fails, the block stops before installation. If sha256sum is missing, install the appropriate checksum utility for your image before continuing. Restart the Enigma2 graphical interface after recordings have finished. Open Stremio PL from the plugin menu.
 

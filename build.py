@@ -50,12 +50,22 @@ def archive(files, executable=()):
     return gzip.compress(stream.getvalue(), mtime=0)
 
 
-def build():
-    out = ROOT / "dist" / f"StremioPL_{VERSION}_all.ipk"
+def build(legacy=False):
+    suffix = "_py2_all.ipk" if legacy else "_all.ipk"
+    out = ROOT / "dist" / ("legacy" if legacy else "") / f"StremioPL_{VERSION}{suffix}"
     out.parent.mkdir(exist_ok=True)
-    data = {PREFIX + f: (ROOT / "StremioPL" / f).read_bytes() for f in FILES}
-    data["usr/lib/enigma2/python/Plugins/Extensions/WebInterface/WebChilds/External/StremioPLWebif.py"] = (ROOT / "packaging/StremioPLWebif.py").read_bytes()
-    members = {"debian-binary": b"2.0\n", "control.tar.gz": archive({"control": CONTROL.encode(), "postinst": POSTINST}, executable=("postinst",)),
+    files = FILES
+    control = CONTROL
+    if legacy:
+        files = tuple(f for f in files if f not in ("webconfig.py", "openwebif.py", "updater.py")) + ("legacy_updater.py", "compat.py", "gui_compat.py")
+        control = control.replace("python3-", "python-").replace(", python-netserver", "").replace(", python-twisted-web", "")
+    source = ROOT / ("legacy/StremioPL" if legacy else "StremioPL")
+    data = {PREFIX + f: ((ROOT / "StremioPL" / f) if f.startswith("test.") else (source / f)).read_bytes() for f in files}
+    if not legacy:
+        data["usr/lib/enigma2/python/Plugins/Extensions/WebInterface/WebChilds/External/StremioPLWebif.py"] = (ROOT / "packaging/StremioPLWebif.py").read_bytes()
+    preinst = b"#!/bin/sh\n" + (ROOT / "packaging/detect-python.sh").read_bytes() + (
+        f'\n[ "$(detect_enigma_python)" = "{2 if legacy else 3}" ] || {{ echo "Wrong Enigma2 Python runtime"; exit 1; }}\nexit 0\n'.encode())
+    members = {"debian-binary": b"2.0\n", "control.tar.gz": archive({"control": control.encode(), "postinst": POSTINST, "preinst": preinst}, executable=("postinst", "preinst")),
                "data.tar.gz": archive(data)}
     with out.open("wb") as target:
         target.write(b"!<arch>\n")
@@ -65,8 +75,11 @@ def build():
             target.write(block)
             if len(block) % 2:
                 target.write(b"\n")
-    print(hashlib.sha256(out.read_bytes()).hexdigest(), out.name)
+    return out
 
 
 if __name__ == "__main__":
-    build()
+    for path in (build(), build(legacy=True)):
+        line = f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n"
+        (path.parent / "SHA256SUMS").write_text(line)
+        print(line, end="")
