@@ -4,6 +4,10 @@
 
 Stremio PL to niezależna wtyczka Enigma2 do przeglądania filmów i seriali oraz odtwarzania obsługiwanych strumieni Real-Debrid przez Torrentio. Projekt nie jest powiązany ze Stremio, Torrentio ani Real-Debrid.
 
+## Wydania testowe — 0.7.0
+
+Wersją stabilną pozostaje 0.6.6. Wydanie testowe ma dwa niezależnie rozwijane warianty: [Python 3](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.7.0) oraz [Python 2.7 Legacy](https://github.com/trebor099/enigma2-stremio/releases/tag/legacy-v0.7.0). Zobacz [instalator automatyczny i instrukcję PL](https://github.com/trebor099/enigma2-stremio/blob/release/0.7.0/INSTRUKCJA.md) oraz [ograniczenia Legacy](https://github.com/trebor099/enigma2-stremio/blob/release/0.7.0/LEGACY.pl.md). Nie instaluj obu pakietów. Testy na fizycznych dekoderach nadal są wymagane.
+
 ## Funkcje
 
 - Katalog filmów i seriali, wyszukiwanie oraz plakaty.
