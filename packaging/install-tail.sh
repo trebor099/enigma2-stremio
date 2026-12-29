@@ -17,8 +17,8 @@ base="https://github.com/trebor099/enigma2-stremio/releases/download/$tag"
 case "${1:-}" in
     "") ;;
     --preview)
-        echo "Installing explicit GitHub branch preview / Instalacja wersji testowej z gałęzi."
-        base="https://raw.githubusercontent.com/trebor099/enigma2-stremio/release/legacy-0.8.0/release-assets"
+        echo "Installing explicit GitHub main preview / Instalacja wersji testowej z main."
+        base="https://raw.githubusercontent.com/trebor099/enigma2-stremio/main/release-assets"
         [ "$runtime" = 3 ] || base="$base/legacy"
         ;;
     *) echo "Usage: install.sh [--preview]"; exit 1 ;;

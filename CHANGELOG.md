@@ -27,7 +27,7 @@ wget -O stremiopl-install.sh https://raw.githubusercontent.com/trebor099/enigma2
 sh /tmp/stremiopl-install.sh
 ```
 
-## Previous releases / Poprzednie wydania
+## Retained rollback releases / Zachowane poprzednie wydania
 
 - [0.7.5 Python 3](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.7.5)
 - [0.7.7 Legacy](https://github.com/trebor099/enigma2-stremio/releases/tag/legacy-v0.7.7)

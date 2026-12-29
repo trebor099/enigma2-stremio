@@ -13,6 +13,8 @@ Independent bilingual Enigma2 plugin for browsing movies and series and playing 
 
 The previous [stable release 0.6.6](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.6.6) remains available for Python 3. The 0.8.0 release is a pre-release for both runtimes. Automated Python 2.7/3 tests, installer checksums and live TMDB PL/EN metadata checks passed; physical receiver testing of 0.8.0 remains pending. OpenPLi 10 is the Python 3 development target; OpenATV 6.4 is the Legacy test target. Do not install both packages on one image.
 
+Rollback packages: [Python 3 0.7.5](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.7.5) and [Legacy 0.7.7](https://github.com/trebor099/enigma2-stremio/releases/tag/legacy-v0.7.7). Older superseded releases are retired; their source history remains in Git.
+
 ## Features
 
 - Movie/series catalogues, search, posters and episode selection.

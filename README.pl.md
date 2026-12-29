@@ -13,6 +13,8 @@ Niezależna dwujęzyczna wtyczka Enigma2 do przeglądania filmów i seriali oraz
 
 Poprzednie [wydanie stabilne 0.6.6](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.6.6) pozostaje dostępne dla Pythona 3. Wersja 0.8.0 to wydanie testowe obu wariantów. Testy automatyczne Python 2.7/3, sumy kontrolne instalatorów i pobieranie opisów TMDB PL/EN zakończyły się pomyślnie; testy 0.8.0 na fizycznych dekoderach nadal są wymagane. OpenPLi 10 jest środowiskiem rozwoju Python 3, a OpenATV 6.4 celem testów Legacy. Nie instaluj obu pakietów na jednym obrazie systemu.
 
+Pakiety do ewentualnego powrotu: [Python 3 0.7.5](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.7.5) oraz [Legacy 0.7.7](https://github.com/trebor099/enigma2-stremio/releases/tag/legacy-v0.7.7). Wcześniejsze zastąpione wydania są wycofane; historia kodu pozostaje w Git.
+
 ## Funkcje
 
 - Katalog filmów i seriali, wyszukiwanie, plakaty i wybór odcinków.
