@@ -1,3 +1,9 @@
+# Changelog / Historia zmian
+
+## 0.8.0 — Python 3 and Legacy (test)
+
+[Python 3](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.8.0) · [Legacy](https://github.com/trebor099/enigma2-stremio/releases/tag/legacy-v0.8.0)
+
 ## Polski
 
 Wydanie testowe dla Pythona 2.7 i 3. Żółty przycisk na liście filmów i seriali otwiera kartę informacji w języku wtyczki. Dane pobierane są na żądanie z publicznego dodatku TMDB (tmdb.elfhosted.com) po IMDb ID. Przy braku opisu używany jest zapasowy opis Cinemeta (EN), oznaczony źródłem. Dostępność i kompletność tłumaczeń zależy od dostawcy. TMDB is used for metadata; this product is not endorsed or certified by TMDB.
@@ -17,6 +23,13 @@ Yellow still selects audio during playback. Update from Settings on Python 3 0.7
 ### SSH
 ```sh
 cd /tmp &&
-wget -O stremiopl-install.sh https://raw.githubusercontent.com/trebor099/enigma2-stremio/v0.8.0/install.sh &&
+wget -O stremiopl-install.sh https://raw.githubusercontent.com/trebor099/enigma2-stremio/main/install.sh &&
 sh /tmp/stremiopl-install.sh
 ```
+
+## Previous releases / Poprzednie wydania
+
+- [0.7.5 Python 3](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.7.5)
+- [0.7.7 Legacy](https://github.com/trebor099/enigma2-stremio/releases/tag/legacy-v0.7.7)
+- [0.6.6 stable Python 3](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.6.6)
+- [All releases / Wszystkie wydania](https://github.com/trebor099/enigma2-stremio/releases)

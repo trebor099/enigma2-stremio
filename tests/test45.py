@@ -33,7 +33,14 @@ def placeholders(text):
 for path in Path(i18n.__file__).parent.glob("*.py"):
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
         if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "tr":
-            source = ast.literal_eval(node.args[0])
-            assert source in PL, source
-            assert placeholders(source) == placeholders(PL[source]), source
+            arg = node.args[0]
+            if isinstance(arg, ast.IfExp):
+                sources = [ast.literal_eval(arg.body), ast.literal_eval(arg.orelse)]
+            elif path.name == "metadata.py" and isinstance(arg, ast.Name) and arg.id == "label":
+                sources = ["Year", "Genre", "Runtime", "Rating", "Director", "Cast"]
+            else:
+                sources = [ast.literal_eval(arg)]
+            for source in sources:
+                assert source in PL, source
+                assert placeholders(source) == placeholders(PL[source]), source
 print("English default, language persistence, navigation and Polish coverage OK")

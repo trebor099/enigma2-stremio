@@ -27,10 +27,11 @@ with TemporaryDirectory() as directory:
     os.utime(source, (0, 0))
     assert imported() == "0.4.7", "Reproduce stale bytecode from old archives"
     # Same-size source with a new package timestamp must invalidate the cache.
-    data = build.archive({build.PREFIX + "version.py": b'VERSION = "0.4.9"\n'})
+    timestamp = 1700004009
+    data = build.archive({build.PREFIX + "version.py": b'VERSION = "0.4.9"\n'}, timestamp)
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as archive:
         archive.extractall(root)
-    assert source.stat().st_mtime == build.RELEASE_MTIME
+    assert source.stat().st_mtime == timestamp
     assert imported() == "0.4.9"
     assert list(plugin.rglob("*.pyc"))
     untouched = root / "outside.pyc"

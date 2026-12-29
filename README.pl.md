@@ -30,15 +30,17 @@ Uruchom na dekoderze przez SSH jako root. Instalator automatyczny wykrywa Python
 
 ```sh
 cd /tmp &&
-wget -O stremiopl-install.sh https://raw.githubusercontent.com/trebor099/enigma2-stremio/v0.8.0/install.sh &&
+wget -O stremiopl-install.sh https://raw.githubusercontent.com/trebor099/enigma2-stremio/main/install.sh &&
 sh /tmp/stremiopl-install.sh
 ```
 
 Po instalacji i zakończeniu nagrań zrestartuj GUI Enigma2. Aktualizacja z Python 3 0.7.5 lub Legacy 0.7.6+ jest dostępna w **Ustawienia → Sprawdź aktualizacje**.
 
 - [Polska instrukcja instalacji](INSTRUKCJA.md) · [English guide](INSTALL.md)
-- [Wymagania i ograniczenia Legacy](LEGACY.pl.md) · [Zmiany 0.8.0](RELEASE-080.md) · [Wszystkie wydania](https://github.com/trebor099/enigma2-stremio/releases)
+- [Wymagania i ograniczenia Legacy](LEGACY.pl.md) · [Historia zmian](CHANGELOG.md) · [Wszystkie wydania](https://github.com/trebor099/enigma2-stremio/releases)
 
 ## Rozwój projektu
 
-Zachęcamy do zgłaszania błędów, pomysłów i zmian. Zobacz [poradnik dla współtwórców](CONTRIBUTING.pl.md). Polecenie `python3 build.py` tworzy oba pakiety; `sh tests/check080.sh` weryfikuje pakiety 0.8.0 zapisane w repozytorium. Testy automatyczne symulują komponenty Enigma2 i nie zastępują testów na dekoderach. [Zgłoś błąd](https://github.com/trebor099/enigma2-stremio/issues/new), podając model, obraz systemu, wersję Pythona i zanonimizowane logi.
+Zachęcamy do zgłaszania błędów, pomysłów i zmian. Zobacz [poradnik dla współtwórców](CONTRIBUTING.pl.md). Polecenie `python3 build.py` tworzy oba pakiety; `sh test.sh` weryfikuje aktualne pakiety i dokumentację. Testy automatyczne symulują komponenty Enigma2 i nie zastępują testów na dekoderach. [Zgłoś błąd](https://github.com/trebor099/enigma2-stremio/issues/new), podając model, obraz systemu, wersję Pythona i zanonimizowane logi.
+
+[Lista kontrolna wydania](docs/RELEASING.md#polski) · [Uwagi do testów](tests/README.md)

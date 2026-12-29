@@ -1,0 +1,19 @@
+name: Verify source, packages and bilingual release documentation
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: sh test.sh
+      - name: Python 2.7 packaged Legacy tests
+        run: |
+          docker run --rm --network none -v "$PWD:/src:ro" -w /src -e PYTHONPATH=/src/unpack/legacy/usr/lib/enigma2/python/Plugins/Extensions python:2.7.18-buster sh -ec 'python -B tests/check_actions.py && python -B tests/check_descriptor.py && python -B tests/test_legacy070.py && python -B tests/test_legacy074.py && python -B tests/test_legacy075.py && python -B tests/test_legacy076.py && python -B tests/test_watch080.py && python -B tests/test_ui080.py'

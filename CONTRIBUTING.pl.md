@@ -13,11 +13,11 @@ sh test.sh
 python3 build.py
 ```
 
-Pakiet IPK powstaje w katalogu dist/. Testy symulują Enigmę2. Przy testach fizycznych podaj model dekodera, system, wersję Pythona, odtwarzacz i wynik testów obrazu oraz dźwięku dla MKV i MP4.
+Pakiety Python 3 i Legacy powstają w katalogach dist/ oraz dist/legacy/. Testy symulują Enigmę2. Przy testach fizycznych podaj model dekodera, system, wersję Pythona, odtwarzacz i wynik testów obrazu oraz dźwięku dla MKV i MP4.
 
 ## Kod i tłumaczenia
 
-- Pisz kod, komentarze i dokumentację techniczną po angielsku. Teksty interfejsu umieszczaj w tr("…"), a tłumaczenia w StremioPL/pl.py. Zachowuj znaczniki formatowania.
+- Pisz kod, komentarze i dokumentację techniczną po angielsku. Teksty interfejsu umieszczaj w tr("…"), a tłumaczenia w pl.py odpowiedniego wariantu. Zachowuj znaczniki formatowania.
 - Sprawdzaj oba języki, powrót z menu i zapamiętywanie ustawień.
 - Operacje sieciowe wykonuj poza wątkiem interfejsu. Stosuj syntetyczne dane testowe i nie publikuj tokenów, prywatnych adresów ani niesprawdzonych logów.
-- Aktualizuj obie instrukcje, jeśli zmieniają się kroki instalacji lub obsługi.
+- Przy każdym wydaniu zaktualizuj oba README i obie instrukcje instalacji na main. Postępuj według [listy kontrolnej wydania](docs/RELEASING.md#polski).

@@ -76,7 +76,7 @@ Close the plugin before updating and back up your receiver settings. Run the aut
 
 ```sh
 cd /tmp &&
-wget -O stremiopl-install.sh https://raw.githubusercontent.com/trebor099/enigma2-stremio/v0.8.0/install.sh &&
+wget -O stremiopl-install.sh https://raw.githubusercontent.com/trebor099/enigma2-stremio/main/install.sh &&
 sh /tmp/stremiopl-install.sh
 ```
 

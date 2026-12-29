@@ -1,20 +1,23 @@
 from test33 import *
 from StremioPL import resume as r
+from StremioPL import watchhistory as h
 from tempfile import TemporaryDirectory
 with TemporaryDirectory() as d:
  r.PATH=d+'/state'
+ h.PATH=d+"/watched"
  mid='tt123:1:2'
  session=MagicMock()
  seek=session.nav.getCurrentService.return_value.seek.return_value
  seek.getLength.return_value=(0,6000*r.PTS)
  def at(n):seek.getPlayPosition.return_value=(0,n*r.PTS)
  p=FilmPlayer(session,None,mid,5001)
+ p.loading_stream=False
  p.close=MagicMock()
  at(1234)
  p.leavePlayerOnExit()
  assert r.read()=={mid:1234}
  p=FilmPlayer(session,None,mid,5001,1234)
- at(0)
+ at(1)
  p.sample()
  seek.seekTo.assert_called_once_with(1234*r.PTS)
  at(1235)

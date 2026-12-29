@@ -30,15 +30,17 @@ Run on the receiver via SSH as root. The automatic installer detects the Python 
 
 ```sh
 cd /tmp &&
-wget -O stremiopl-install.sh https://raw.githubusercontent.com/trebor099/enigma2-stremio/v0.8.0/install.sh &&
+wget -O stremiopl-install.sh https://raw.githubusercontent.com/trebor099/enigma2-stremio/main/install.sh &&
 sh /tmp/stremiopl-install.sh
 ```
 
 Restart Enigma2 GUI after installation and after recordings finish. To update from Python 3 0.7.5 or Legacy 0.7.6+, open **Settings → Check for updates**.
 
 - [English installation guide](INSTALL.md) · [Polish guide](INSTRUKCJA.md)
-- [Legacy requirements and limitations](LEGACY.md) · [0.8.0 release notes](RELEASE-080.md) · [All releases](https://github.com/trebor099/enigma2-stremio/releases)
+- [Legacy requirements and limitations](LEGACY.md) · [Changelog](CHANGELOG.md) · [All releases](https://github.com/trebor099/enigma2-stremio/releases)
 
 ## Development
 
-See [contribution guide](CONTRIBUTING.md) ([Polski](CONTRIBUTING.pl.md)). Run `python3 build.py` to build both packages and `sh tests/check080.sh` to verify the committed 0.8.0 packages. Automated tests use simulated Enigma2 components; they do not replace receiver testing. [Report an issue](https://github.com/trebor099/enigma2-stremio/issues/new) with receiver model, image, Python version and sanitized logs.
+See [contribution guide](CONTRIBUTING.md) ([Polski](CONTRIBUTING.pl.md)). Run `python3 build.py` to build both packages and `sh test.sh` to verify the current packages and documentation. Automated tests use simulated Enigma2 components; they do not replace receiver testing. [Report an issue](https://github.com/trebor099/enigma2-stremio/issues/new) with receiver model, image, Python version and sanitized logs.
+
+[Release checklist](docs/RELEASING.md) · [Test notes](tests/README.md)

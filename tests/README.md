@@ -1,5 +1,7 @@
 # Development tests
 
-Run `sh test.sh` from the repository root. The entry points load earlier regression checks. Tests cover simulated network replies, player navigation, resume points, subtitles, settings, translations and simulated GitHub updates. They do not authenticate with a live account or exercise receiver hardware.
+Run `sh test.sh` from the repository root. This checks current PL/EN documentation and installer versions, modern regression suites, both current package checksums and their packaged sources. CI additionally runs the Legacy package under Python 2.7.18. All tests use simulated Enigma2 components and synthetic credentials; physical receiver testing remains necessary.
 
-The IPK excludes this directory. Keep both local test clips in StremioPL because the receiver uses them for playback diagnostics. Use synthetic credentials and remove private URLs from reports.
+The historical regression files are retained. The standalone `tests/test60.py` additionally checks the detailed web panel behavior; its external OpenWebif hook bytecode cleanup assertion is currently failing in the 0.8.0 build. This known packaging regression is separate from the release checks and must be fixed in a subsequent version (do not replace already published 0.8.0 packages). The test remains available so the regression can be reproduced.
+
+Keep both local test clips in StremioPL; the receiver uses them for playback diagnostics. Never include account tokens, private URLs or unredacted logs in reports.

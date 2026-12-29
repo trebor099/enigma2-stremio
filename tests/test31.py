@@ -10,6 +10,7 @@ for expected in [5001,5002,4097]:
 for why in ['doEofInternal','leavePlayerOnExit','leavePlayer']:
  p=FilmPlayer(MagicMock(),None,'tt123',5002)
  p.execing=True
+ p.loading_stream=False
  p.close=MagicMock()
  if why=='doEofInternal':p.doEofInternal(True)
  else:getattr(p,why)()
