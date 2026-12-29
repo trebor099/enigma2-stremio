@@ -5,8 +5,8 @@ import os, tempfile, shutil, json, hashlib, unittest
 from test_legacy074 import ui, Widget, stub, i18n, preferences, torrentio
 from StremioPL import legacy_updater as u, gui_compat
 
-TAG = 'legacy-v0.7.7'
-PACKAGE = 'StremioPL_0.7.7_py2_all.ipk'
+TAG = 'legacy-v0.7.8'
+PACKAGE = 'StremioPL_0.7.8_py2_all.ipk'
 DATA = b'fixture'
 SUM = (hashlib.sha256(DATA).hexdigest() + '  ' + PACKAGE + '\n').encode('ascii')
 
@@ -33,7 +33,7 @@ class Updates(unittest.TestCase):
         torrentio.ROOT = os.path.join(self.tmp,'addon')
         self.opkg = os.path.join(self.tmp,'opkg')
         self.payload = DATA
-        self.releases = [release('0.7.7')]
+        self.releases = [release('0.7.8')]
         def fetch(url,limit):
             if url == u.RELEASES: return json.dumps(self.releases).encode('ascii')
             self.assertTrue(url.startswith(u.DOWNLOAD+TAG+'/'))
@@ -47,7 +47,7 @@ class Updates(unittest.TestCase):
         u.fetch,u.find_opkg,u.VERSION_PATH,u.LOG_PATH = self.original
         u.pending_restart = False
         shutil.rmtree(self.tmp)
-    def script(self, code, version='0.7.7'):
+    def script(self, code, version='0.7.8'):
         with open(self.opkg,'w') as f:
             f.write("""#!/bin/sh
 case "$1" in
@@ -55,7 +55,7 @@ case "$1" in
  install) test "$(cat "$2")" = fixture || exit 2
  echo 'VERSION = "%s"' > "$(dirname "$0")/version.py"
  exit %d ;;
- status) echo 'Version: 0.7.7'
+ status) echo 'Version: 0.7.8'
  echo 'Status: install ok installed' ;;
  *) exit 5 ;;
 esac
@@ -66,14 +66,14 @@ esac
         draft['draft'] = True
         bad = release('2.0.0')
         bad['assets'].pop()
-        self.releases = [release('0.7.6'),draft,bad,dict(release('4.0.0'),tag_name='v4.0.0')]
+        self.releases = [release('0.7.7'),draft,bad,dict(release('4.0.0'),tag_name='v4.0.0')]
         self.assertIsNone(u.check())
         self.releases.extend([release('0.7.10'),release('0.7.9')])
         self.assertEqual(u.check(),('legacy-v0.7.10',True))
         self.assertFalse(u.allowed('https://github.com.invalid/'))
         self.assertFalse(u.allowed('http://github.com/'))
     def test_reject(self):
-        for tag in ('v0.7.7','legacy-v0.7.6','legacy-v0.7.5','legacy-v0.7.7/extra'):
+        for tag in ('v0.7.8','legacy-v0.7.7','legacy-v0.7.5','legacy-v0.7.8/extra'):
             self.assertRaises(u.Problem,u.install,tag,lambda x:None)
         self.assertRaises(u.Problem,u.expected_hash,SUM+SUM,PACKAGE)
         self.payload = b'corrupt'
@@ -88,7 +88,7 @@ esac
         self.assertFalse(u.pending_restart)
         self.assertEqual(os.stat(u.LOG_PATH).st_mode & 0o077,0)
     def test_stale(self):
-        self.script(0,'0.7.6')
+        self.script(0,'0.7.7')
         self.assertRaises(u.Problem,u.install,TAG,lambda x:None)
         self.assertFalse(u.pending_restart)
     def test_update_menu(self):
@@ -109,14 +109,14 @@ esac
             b.settings()
             self.assertIn((label,'update'),b.rows)
             b.choose('update')
-            self.assertIn('0.7.7',d.text)
+            self.assertIn('0.7.8',d.text)
             self.assertFalse(d.options['default'])
             d.answer(False)
             self.assertFalse(os.path.exists(u.VERSION_PATH))
         b.choose('update')
         d.answer(True)
-        self.assertEqual(u.pending_restart,'0.7.7')
-        self.assertIn('0.7.7',u.C.text(b['version'].text))
+        self.assertEqual(u.pending_restart,'0.7.8')
+        self.assertIn('0.7.8',u.C.text(b['version'].text))
         d.answer(False)
         self.assertFalse(hasattr(d,'opened'))
         self.assertRaises(u.Problem,u.check)
