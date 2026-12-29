@@ -64,7 +64,7 @@ class Browser(Screen):
         self["items"]=MenuList([],enableWrapAround=True)
         self["detail"]=Label("")
         self["help"]=Label("")
-        self["actions"]=ActionMap(["OkCancelActions","DirectionActions","ColorActions"],{
+        self["actions"]=ActionMap([str("OkCancelActions"),str("DirectionActions"),str("ColorActions")],{
             "ok":self.pick,"cancel":self.back,"blue":self.toggle,"green":self.search,"red":self.probe,
             "up":self["items"].up,"down":self["items"].down,
             "left":self["items"].pageUp,"right":self["items"].pageDown},-2)

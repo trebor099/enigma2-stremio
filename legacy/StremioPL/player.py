@@ -53,7 +53,7 @@ class FilmPlayer(MoviePlayer):
         self.clock=eTimer()
         self.clock.callback.append(self.update_caption)
         # OpenPLi handles yellow on key release in InfobarAudioSelectionActions.
-        self["StremioText"]=ActionMap(["ColorActions","InfobarSubtitleSelectionActions"],
+        self["StremioText"]=ActionMap([str("ColorActions"),str("InfobarSubtitleSelectionActions")],
             {"subtitleSelection":self.menu_subs,"red":self.diagnostics},-20)
         self.onClose.append(self.cleanup_subs)
 
