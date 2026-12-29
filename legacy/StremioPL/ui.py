@@ -92,6 +92,7 @@ class Browser(Screen):
             (tr('Subtitle language: ')+preferences.label(preferences.get('subtitles')),"subtitle_language"),
             (tr('Preferred audio: ')+preferences.label(preferences.get('audio'),'audio'),"audio_language"),
             (tr('Stremio add-ons'),"addons"),
+            (tr("Check for updates"),"update"),
             ] + [(tr('Language: ')+language().upper(),"language")],self.choose)
 
     def search(self):
@@ -245,18 +246,20 @@ class Browser(Screen):
         from twisted.internet import reactor
         job=self.job=Event()
         def update(text):
-            if self.job is job and not job.is_set():
+            if not self.closed_ui and self.job is job and not job.is_set():
                 self["detail"].setText(text)
         job.progress=lambda text:reactor.callFromThread(update,text)
         self["detail"].setText(tr('Connecting…'))
         self["help"].setText(tr('EXIT  cancel'))
         def success(result):
+            if self.closed_ui: return
             if self.job is job:
                 self.job=None
                 self.installing=False
                 self.footer()
                 done(result)
         def error(f):
+            if self.closed_ui: return
             if self.job is job or self.job is None and not job.is_set():
                 self.job=None
                 self.installing=False
@@ -298,6 +301,9 @@ class Browser(Screen):
         if kind=="addons":
             self.history.append((self.title_text,self.rows,self.action,self["items"].getSelectedIndex()))
             self.addon_settings()
+            return
+        if kind=="update":
+            self.check_update()
             return
         if kind=="language":
             try:
@@ -424,6 +430,62 @@ class Browser(Screen):
             (tr('Test add-on connection'),"test"),
             (tr('Disable add-on') if row.get("enabled") else tr('Enable add-on'),"toggle"),
             (tr('Remove add-on'),"remove")])
+
+    def ask_restart(self, version):
+        from .gui_compat import MessageBox
+
+        def confirmed(answer):
+            if not answer or self.closed_ui:
+                return
+            try:
+                from Screens.Standby import TryQuitMainloop
+            except ImportError:
+                self.session.open(MessageBox, tr("Restart Enigma2 from the power menu."),
+                                  MessageBox.TYPE_INFO)
+                return
+            # Enigma2 handles recording and timeshift warnings in this dialog.
+            self.session.open(TryQuitMainloop, 3, default_yes=False)
+
+        self.session.openWithCallback(confirmed, MessageBox,
+                                      tr("Version %s installed. Restart Enigma2 now?") % version,
+                                      MessageBox.TYPE_YESNO, default=False)
+
+    def check_update(self):
+        from .gui_compat import MessageBox
+
+        if updater.pending_restart:
+            self.ask_restart(updater.pending_restart)
+            return
+
+        def found(release):
+            if self.closed_ui: return
+            if release is None:
+                self.session.open(MessageBox, tr("You have the latest available version (%s).") % VERSION,
+                                  MessageBox.TYPE_INFO)
+                return
+            tag, prerelease = release
+            label = tr("Test release") if prerelease else tr("Release")
+            prompt = (tr("Installed: %s\nAvailable: %s (%s)\nDownload and install now?")
+                      % (VERSION, tag[len(updater.PREFIX):], label))
+
+            def confirmed(answer):
+                if not answer or self.job or self.closed_ui:
+                    return
+                self.installing = True
+
+                def installed(result):
+                    self.refresh_version()
+                    self.ask_restart(tag[len(updater.PREFIX):])
+
+                self.run(lambda stop: updater.install(tag, stop.progress), installed)
+                if self.job:
+                    self["help"].setText(tr("Update in progress. Do not disconnect power."))
+                    self["detail"].setText(tr("Downloading update…"))
+
+            self.session.openWithCallback(confirmed, MessageBox, prompt,
+                                          MessageBox.TYPE_YESNO, default=False)
+
+        self.run(lambda stop: updater.check(), found)
 
     def browse(self,kind,q):
         def get_rows(stop):
