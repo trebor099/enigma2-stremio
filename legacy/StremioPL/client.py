@@ -50,8 +50,8 @@ def pause_rd(header):
         if seconds < 0: raise ValueError()
     except (ValueError,TypeError):
         try:
-            from email.utils import parsedate_to_datetime
-            seconds = int(parsedate_to_datetime(header).timestamp()-time.time())+1
+            from email.utils import parsedate_tz, mktime_tz
+            seconds = int(mktime_tz(parsedate_tz(C.native(header)))-time.time())+1
             if seconds < 1: raise ValueError()
         except Exception:
             seconds = 60 * 2**(_rd_failures-1)
@@ -90,7 +90,9 @@ def _request(base, path, form=None):
             if len(raw)>8388608: raise Problem(tr('Server response too large'))
             return json.loads(raw) if raw else {}
     except HTTPError as e:
-        if e.code==202 and path.startswith("/torrents/selectFiles/"): return {}
+        if e.code==202 and path.startswith("/torrents/selectFiles/"):
+            e.close()
+            return {}
         if base==RD:
             step=next((v for k,v in (
                 ("/user",tr('Account')),("/torrents/addMagnet",tr('Adding source')),
@@ -111,6 +113,7 @@ def _request(base, path, form=None):
                 35:tr('RD blocked the file for copyright reasons'),36:tr('Usage limit reached')}
             reason=reasons.get(code,tr('Legal restriction') if e.code==451 else tr('Service error'))
             raise Problem("%s • HTTP %d • RD %s • %s"%(step,e.code,code if code is not None else "?",reason))
+        e.close()
         raise Problem("%s • HTTP %d"%(urlsplit(base).hostname,e.code))
     except (IOError,OSError,ValueError):
         raise Problem(tr('Check network, certificates and response from ') + urlsplit(base).hostname)
@@ -237,5 +240,7 @@ def probe(url):
             elif not part: fmt=tr('empty')
             else: fmt=tr('other format')
             return "HTTP %d • %s • %d B"%(r.getcode(),fmt,len(part))
-    except HTTPError as e: return "HTTP %d"%e.code
+    except HTTPError as e:
+        e.close()
+        return "HTTP %d"%e.code
     except Exception as e: return tr('Connection: ')+type(e).__name__

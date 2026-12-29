@@ -2,6 +2,7 @@
 """User-configured Stremio stream resources; no credentials shared across providers."""
 from __future__ import unicode_literals, print_function, division
 from . import compat as C
+from collections import OrderedDict
 import json
 import os
 import re
@@ -111,6 +112,7 @@ def entries():
             rows = json.load(file)
         if not isinstance(rows,list): return []
         return [r for r in rows[:MAX_ADDONS] if isinstance(r, dict) and secure_url(r.get("url"))
+                and isinstance(r.get("name"), C.string_types)
                 and urlsplit(r["url"]).path.endswith("/manifest.json") and isinstance(r.get("types"), list)]
     except (IOError,OSError, ValueError, TypeError):
         return []
@@ -179,7 +181,7 @@ def sources(row, mid):
         description = " ".join(C.text(item.get(k) or "") for k in ("name", "title", "description"))[:2000]
         tags = re.findall(r"(?<![A-Za-z0-9])(?:2160p|1080p|720p|480p|4K|HDR10\+?|HDR|Dolby Vision|HEVC|H\.?(?:264|265)|x26[45]|AV1|AAC|E-?AC3|DTS|WEB-DL|BluRay)(?![A-Za-z0-9])", description, re.I)
         label = tr("HTTPS source %d") % (len(result)+1)
-        if tags: label += " • " + " / ".join(dict.fromkeys(tags))[:100]
+        if tags: label += " • " + " / ".join(OrderedDict.fromkeys(tags))[:100]
         result.append((label, (mid, target)))
     if not result and any(isinstance(item,dict) and item.get("infoHash") for item in raw):
         raise Problem(tr("Torrent-only sources require a separate streaming engine."))

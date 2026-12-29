@@ -31,6 +31,8 @@ file_errors = (IOError, OSError)
 open_text = io.open
 
 def text(value):
+    if isinstance(value, Exception) and len(value.args) == 1 and isinstance(value.args[0], string_types):
+        value = value.args[0]
     if isinstance(value, bytes):
         return value.decode("utf-8", "replace")
     return text_type(value)
@@ -57,7 +59,7 @@ def hexbytes(value):
     return binascii.hexlify(value).decode("ascii")
 
 def fromhex(value):
-    return binascii.unhexlify(value)
+    return binascii.unhexlify(value.encode("ascii") if isinstance(value, text_type) else value)
 
 def monotonic():
     if hasattr(time, "monotonic"):

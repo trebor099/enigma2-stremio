@@ -82,7 +82,7 @@ def label(code, kind="subtitles"):
 
 
 def choices(kind):
-    return [(label(code, kind), code) for code in ("auto",) + tuple(NAMES) + ("all",)]
+    return [(label(code, kind), code) for code in ("auto",) + tuple(row[0] for row in LANGUAGES) + ("all",)]
 
 
 def matches(value, code):

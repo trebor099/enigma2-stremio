@@ -29,7 +29,7 @@ detect_enigma_python() {
     fi
     for exe in python3 python2.7 python2 python; do
         command -v "$exe" >/dev/null 2>&1 || continue
-        if "$exe" -c 'import sys; v=sys.version_info; assert v[0]==int(sys.argv[1]) and (v >= (2,7,9) if v[0]==2 else v >= (3,8))' "$runtime" 2>/dev/null; then
+        if "$exe" -c 'import sys; v=sys.version_info; sys.exit(0 if v[0]==int(sys.argv[1]) and (v >= (2,7,9) if v[0]==2 else v >= (3,8)) else 1)' "$runtime" 2>/dev/null; then
             printf '%s\n' "$runtime"
             return 0
         fi

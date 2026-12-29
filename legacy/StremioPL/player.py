@@ -49,7 +49,7 @@ class FilmPlayer(MoviePlayer):
         self.last=""
         self.mid=mid
         MoviePlayer.__init__(self,session,ref)
-        self.skinName="MoviePlayer"
+        self.skinName=C.native("MoviePlayer")
         self.clock=eTimer()
         self.clock.callback.append(self.update_caption)
         # OpenPLi handles yellow on key release in InfobarAudioSelectionActions.
@@ -110,7 +110,7 @@ class FilmPlayer(MoviePlayer):
 
     def audioSelection(self, *args, **kwargs):
         self.audio_pending = False
-        return super(FilmPlayer, self).audioSelection(*args, **kwargs)
+        return MoviePlayer.audioSelection(self, *args, **kwargs)
 
     def sample(self):
         if self.ending or self.dead: return

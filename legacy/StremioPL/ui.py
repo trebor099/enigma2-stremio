@@ -136,8 +136,8 @@ class Browser(Screen):
             with os.fdopen(os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600),"wb") as f:
                 self.image_path=path
                 f.write(data)
-            self.decoder.setPara([300,450,1,1,0,1,"#00101827"])
-            if self.decoder.startDecode(path): self.finished()
+            self.decoder.setPara([300,450,1,1,0,1,C.native("#00101827")])
+            if self.decoder.startDecode(C.native(path)): self.finished()
         except Exception: self.finished()
 
     def decoded(self,*args):
@@ -235,7 +235,7 @@ class Browser(Screen):
             self.footer()
             self.detail()
         elif len(self.history)==1 and self.action==self.choose:
-            self.history.clear()
+            del self.history[:]
             self.home()
             self["items"].moveToIndex(len(self.rows)-1)
         elif self.history: self.show_page(*self.history.pop())
@@ -281,8 +281,8 @@ class Browser(Screen):
             self["detail"].setText(tr('Local test file missing.'))
             return
         from .player import FilmPlayer
-        ref=eServiceReference(mode,0,path)
-        ref.setName("Test "+label)
+        ref=eServiceReference(mode,0,C.native(path))
+        ref.setName(C.native("Test "+label))
         def done(report=""):
             self["detail"].setText(label+"  /  "+(report or tr('Finished')))
         self.session.openWithCallback(done,FilmPlayer,ref,"local:test",mode)
@@ -298,12 +298,6 @@ class Browser(Screen):
         if kind=="addons":
             self.history.append((self.title_text,self.rows,self.action,self["items"].getSelectedIndex()))
             self.addon_settings()
-            return
-        if kind=="webconfig":
-            self.web_configuration()
-            return
-        if kind=="update":
-            self.check_update()
             return
         if kind=="language":
             try:
@@ -353,45 +347,6 @@ class Browser(Screen):
             self.session.openWithCallback(lambda q:self.browse(kind[1:],C.text(q).strip()) if q and q.strip() else None,VirtualKeyBoard,title=tr('Movie title') if kind=="?movie" else tr('Series title'),text="")
         else: self.browse(kind,"")
 
-    def web_configuration(self):
-        if C.LEGACY:
-            from .gui_compat import MessageBox
-        else:
-            from Screens.MessageBox import MessageBox
-        if C.LEGACY:
-            from .gui_compat import ChoiceBox
-        else:
-            from Screens.ChoiceBox import ChoiceBox
-        def selected(row):
-            if not row: return
-            try:
-                from . import webconfig
-                if row[1]=="stop":
-                    webconfig.stop()
-                    try:
-                        from . import openwebif
-                        openwebif.disable()
-                    except ImportError: pass
-                    self["detail"].setText(tr("Web panel stopped."))
-                    return
-                webconfig.bind_receiver(self.session)
-                if row[1]=="openwebif":
-                    from . import openwebif
-                    if not openwebif.registered:
-                        self["detail"].setText(tr("OpenWebif extension not registered. Restart GUI or use SSH tunnel."))
-                        return
-                    pin=openwebif.start()
-                    self.onClose.append(openwebif.stop)
-                    self.session.open(MessageBox,tr("Open the trusted HTTPS OpenWebif address followed by /stremiopl. If signed in to OpenWebif, no extra code is needed. Otherwise use this code within 15 minutes: %s.")%pin,MessageBox.TYPE_INFO)
-                    return
-                port,pin=webconfig.start()
-                self.onClose.append(webconfig.stop)
-                self.session.open(MessageBox,tr('Web panel enabled for 15 minutes. SSH tunnel port: %d. User: stremio. Access code: %s. Open http://127.0.0.1:%d on your computer after setting up the tunnel.')%(port,pin,port),MessageBox.TYPE_INFO)
-            except (ImportError,OSError):
-                self["detail"].setText(tr('Could not start web panel. Check python3-netserver and port 8765.'))
-        self.session.openWithCallback(selected,ChoiceBox,title=tr("Web configuration"),list=[
-            (tr("OpenWebif HTTPS"),"openwebif"),(tr("SSH tunnel fallback"),"ssh"),(tr("Stop web panel"),"stop")])
-
     def choose_media_language(self, kind):
         if C.LEGACY:
             from .gui_compat import ChoiceBox
@@ -437,7 +392,7 @@ class Browser(Screen):
                             addons.add(result)
                             self.addon_settings()
                             self["detail"].setText(tr('Add-on saved.'))
-                        except (api.Problem,OSError) as exc:
+                        except (api.Problem,IOError,OSError) as exc:
                             self["detail"].setText(C.text(exc) if isinstance(exc,api.Problem) else tr('Could not save setting.'))
                     self.run(lambda stop:addons.inspect(C.text(value)),added)
                 self.session.openWithCallback(confirmed,MessageBox,
@@ -460,7 +415,7 @@ class Browser(Screen):
                         addons.change(row["url"],cmd)
                         self.cached=None
                         self.addon_settings()
-                    except (api.Problem,OSError):
+                    except (api.Problem,IOError,OSError):
                         self["detail"].setText(tr('Could not save setting.'))
                 if cmd=="remove":
                     self.session.openWithCallback(apply,MessageBox,tr('Remove this add-on?'),MessageBox.TYPE_YESNO,default=False)
@@ -469,67 +424,6 @@ class Browser(Screen):
             (tr('Test add-on connection'),"test"),
             (tr('Disable add-on') if row.get("enabled") else tr('Enable add-on'),"toggle"),
             (tr('Remove add-on'),"remove")])
-
-    def ask_restart(self, version):
-        if C.LEGACY:
-            from .gui_compat import MessageBox
-        else:
-            from Screens.MessageBox import MessageBox
-
-        def confirmed(answer):
-            if not answer or self.closed_ui:
-                return
-            try:
-                from Screens.Standby import TryQuitMainloop
-            except ImportError:
-                self.session.open(MessageBox, tr("Restart Enigma2 from the power menu."),
-                                  MessageBox.TYPE_INFO)
-                return
-            # Enigma2 handles recording and timeshift warnings in this dialog.
-            self.session.open(TryQuitMainloop, 3, default_yes=False)
-
-        self.session.openWithCallback(confirmed, MessageBox,
-                                      tr("Version %s installed. Restart Enigma2 now?") % version,
-                                      MessageBox.TYPE_YESNO, default=False)
-
-    def check_update(self):
-        if C.LEGACY:
-            from .gui_compat import MessageBox
-        else:
-            from Screens.MessageBox import MessageBox
-
-        if updater.pending_restart:
-            self.ask_restart(updater.pending_restart)
-            return
-
-        def found(release):
-            if release is None:
-                self.session.open(MessageBox, tr("You have the latest available version (%s).") % VERSION,
-                                  MessageBox.TYPE_INFO)
-                return
-            tag, prerelease = release
-            label = tr("Test release") if prerelease else tr("Release")
-            prompt = (tr("Installed: %s\nAvailable: %s (%s)\nDownload and install now?")
-                      % (VERSION, tag[1:], label))
-
-            def confirmed(answer):
-                if not answer or self.job or self.closed_ui:
-                    return
-                self.installing = True
-
-                def installed(result):
-                    self.refresh_version()
-                    self.ask_restart(tag[1:])
-
-                self.run(lambda stop: updater.install(tag, stop.progress), installed)
-                if self.job:
-                    self["help"].setText(tr("Update in progress. Do not disconnect power."))
-                    self["detail"].setText(tr("Downloading update…"))
-
-            self.session.openWithCallback(confirmed, MessageBox, prompt,
-                                          MessageBox.TYPE_YESNO, default=False)
-
-        self.run(lambda stop: updater.check(), found)
 
     def browse(self,kind,q):
         def get_rows(stop):
@@ -588,7 +482,7 @@ class Browser(Screen):
         if not rdaddon.enabled():
             self["detail"].setText(tr("Real-Debrid is disconnected. Connect it in Settings first."))
             return
-        if "[rd download]" in self["items"].getCurrent().lower():
+        if "[rd download]" in (self["items"].getCurrent() or "").lower():
             if C.LEGACY:
                 from .gui_compat import MessageBox
             else:

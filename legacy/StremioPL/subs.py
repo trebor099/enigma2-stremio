@@ -42,7 +42,9 @@ def get(url):
         if b[:2]==b"\x1f\x8b":
             with gzip.GzipFile(fileobj=io.BytesIO(b)) as z: b=read_limit(z)
         return b
-    except HTTPError as e: raise Issue(tr('Subtitles • HTTP %d. Try another version or an SRT file.')%e.code)
+    except HTTPError as e:
+        e.close()
+        raise Issue(tr('Subtitles • HTTP %d. Try another version or an SRT file.')%e.code)
     except (IOError,OSError,EOFError): raise Issue(tr('Could not download subtitles.'))
 
 def online(mid):
@@ -64,16 +66,16 @@ def online(mid):
 def local():
     rows=[]
     for folder in ("/tmp","/media/hdd/napisy","/media/usb/napisy"):
-        try: names=sorted(os.listdir(folder))
+        try: names=sorted(os.listdir(C.native(folder)))
         except (IOError,OSError): continue
         for n in names:
-            p=os.path.join(folder,n)
-            if n.lower().endswith((".srt",".vtt")) and not os.path.islink(p) and os.path.isfile(p):
-                rows.append((n,p))
+            p=os.path.join(C.native(folder),n)
+            if C.text(n).lower().endswith((".srt",".vtt")) and not os.path.islink(p) and os.path.isfile(p):
+                rows.append((C.text(n),p))
     return rows
 
 def load(src):
-    if src.startswith("https://"): b=get(src)
+    if C.text(src).startswith("https://"): b=get(src)
     else:
         if src not in dict((p,True) for n,p in local()): raise Issue(tr('File missing.'))
         with open(src,"rb") as f: b=read_limit(f)

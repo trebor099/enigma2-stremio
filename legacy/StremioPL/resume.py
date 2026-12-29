@@ -3,6 +3,7 @@
 from __future__ import unicode_literals, print_function, division
 from . import compat as C
 from .i18n import tr
+from collections import OrderedDict
 import json, os, re, time
 
 PATH="/etc/enigma2/stremiopl.resume.json"
@@ -16,9 +17,9 @@ def clock(seconds):
 
 def read():
     try:
-        with C.open_text(PATH, encoding="utf-8") as f: data=json.load(f)
-        return {k:v for k,v in data.items() if valid(k) and isinstance(v,C.integer_types) and not isinstance(v,bool) and 10<=v<604800}
-    except (IOError,OSError,ValueError,AttributeError): return {}
+        with C.open_text(PATH, encoding="utf-8") as f: data=json.load(f, object_pairs_hook=OrderedDict)
+        return OrderedDict((k,v) for k,v in data.items() if valid(k) and isinstance(v,C.integer_types) and not isinstance(v,bool) and 10<=v<604800)
+    except (IOError,OSError,ValueError,AttributeError): return OrderedDict()
 
 def save(mid,seconds):
     if not valid(mid): return
@@ -29,7 +30,7 @@ def save(mid,seconds):
     tmp=PATH+"."+C.hexbytes(os.urandom(6))
     try:
         with os.fdopen(os.open(tmp,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600),"wb") as f:
-            C.write_private(f,json.dumps(dict(list(data.items())[-300:])))
+            C.write_private(f,json.dumps(OrderedDict(list(data.items())[-300:])))
         C.replace(tmp,PATH)
     finally:
         try: os.unlink(tmp)

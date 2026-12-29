@@ -169,7 +169,7 @@ if __name__=="__main__":
     import sys
     try:
         count=import_url(sys.stdin.read(8193))
-        print(tr('Torrentio filters saved:'),count,tr('• receiver token unchanged.'))
+        print(C.native(tr('Torrentio filters saved:')),count,C.native(tr('• receiver token unchanged.')))
     except Exception:
-        print(tr('Import failed. Copy the Torrentio RD installation link from torrentio.strem.fun.'))
+        print(C.native(tr('Import failed. Copy the Torrentio RD installation link from torrentio.strem.fun.')))
         sys.exit(1)

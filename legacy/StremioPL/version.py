@@ -1,2 +1,2 @@
 """Release version shared by the package and update checker."""
-VERSION = "0.7.3"
+VERSION = "0.7.4"
