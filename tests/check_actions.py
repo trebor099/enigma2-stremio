@@ -5,7 +5,7 @@ import StremioPL
 
 for filename, expected in [
     ('ui.py', ['OkCancelActions', 'DirectionActions', 'ColorActions']),
-    ('player.py', ['ColorActions', 'InfobarSubtitleSelectionActions'])
+    ('player.py', ['ColorActions', 'InfobarSubtitleSelectionActions', 'OkCancelActions', 'MoviePlayerActions'])
 ]:
     path = os.path.join(os.path.dirname(StremioPL.__file__), filename)
     with open(path, 'rb') as source:

@@ -302,3 +302,5 @@ PL.update({
     "SSH tunnel fallback": "Tryb awaryjny – tunel SSH",
     "Stop web panel": "Zatrzymaj panel WWW",
 })
+
+PL['Loading cancelled.'] = 'Anulowano wczytywanie filmu.'

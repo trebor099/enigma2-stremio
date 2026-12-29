@@ -7,6 +7,8 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parent
 from legacy.StremioPL.version import VERSION
+from StremioPL.version import VERSION as MODERN_VERSION
+if VERSION != MODERN_VERSION: raise ValueError("Mismatched runtime versions")
 
 # Distinct, reproducible timestamps prevent stale timestamp-based bytecode.
 major, minor, patch = (int(part) for part in VERSION.split("."))
@@ -46,7 +48,6 @@ def archive(files, executable=()):
 
 
 def build(legacy=True):
-    if not legacy: raise ValueError("Legacy build only")
     suffix = "_py2_all.ipk" if legacy else "_all.ipk"
     out = ROOT / "dist" / ("legacy" if legacy else "") / f"StremioPL_{VERSION}{suffix}"
     out.parent.mkdir(parents=True,exist_ok=True)
@@ -75,7 +76,7 @@ def build(legacy=True):
 
 
 if __name__ == "__main__":
-    for path in (build(legacy=True),):
+    for path in (build(legacy=False), build(legacy=True)):
         line = f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n"
         (path.parent / "SHA256SUMS").write_text(line)
         print(line, end="")
