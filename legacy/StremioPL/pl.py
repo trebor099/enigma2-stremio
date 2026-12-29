@@ -306,3 +306,29 @@ PL.update({
 })
 
 PL['Loading cancelled.'] = 'Anulowano wczytywanie filmu.'
+
+PL.update({
+    "Information": "Informacje",
+    "Watch history": "Historia oglądania",
+    "Continue watching": "Kontynuuj oglądanie",
+    "Mark watched / unwatched": "Zmień status obejrzenia",
+    "Watched": "Obejrzany",
+    "Not watched": "Nieobejrzany",
+    "Marked watched": "Oznaczono jako obejrzany",
+    "Marked unwatched": "Oznaczono jako nieobejrzany",
+    "Year": "Rok",
+    "Genre": "Gatunek",
+    "Runtime": "Czas trwania",
+    "Rating": "Ocena",
+    "Director": "Reżyser",
+    "Cast": "Obsada",
+    "Synopsis": "Opis",
+    "Metadata source": "Źródło danych",
+    "No description available.": "Brak dostępnego opisu.",
+    "UP/DOWN scroll • OK play/select • EXIT back": "GÓRA/DÓŁ przewijaj • OK wybierz • EXIT wróć",
+    "Episode": "Odcinek",
+    "Next unwatched": "Następny nieobejrzany",
+    "No unwatched episodes.": "Brak nieobejrzanych odcinków.",
+    "Could not save watch status.": "Nie udało się zapisać statusu.",
+    "No items yet.": "Brak pozycji.",
+})

@@ -47,9 +47,9 @@ runtime=$(detect_enigma_python) || {
     echo "Cannot identify a supported Enigma2 Python (2.7.9+ or 3.8+). / Nie można rozpoznać zgodnego Pythona."
     exit 1
 }
-version=0.7.5
+version=0.8.0
 case "$runtime" in
-    2) version=0.7.7; tag="legacy-v$version"; package="StremioPL_${version}_py2_all.ipk" ;;
+    2) version=0.8.0; tag="legacy-v$version"; package="StremioPL_${version}_py2_all.ipk" ;;
     3) tag="v$version"; package="StremioPL_${version}_all.ipk" ;;
 esac
 base="https://github.com/trebor099/enigma2-stremio/releases/download/$tag"
@@ -57,7 +57,7 @@ case "${1:-}" in
     "") ;;
     --preview)
         echo "Installing explicit GitHub branch preview / Instalacja wersji testowej z gałęzi."
-        base="https://raw.githubusercontent.com/trebor099/enigma2-stremio/release/legacy-0.7.7/release-assets"
+        base="https://raw.githubusercontent.com/trebor099/enigma2-stremio/release/legacy-0.8.0/release-assets"
         [ "$runtime" = 3 ] || base="$base/legacy"
         ;;
     *) echo "Usage: install.sh [--preview]"; exit 1 ;;

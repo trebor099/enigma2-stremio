@@ -15,6 +15,7 @@ from twisted.internet.threads import deferToThread
 from . import client as api, resume, updater, preferences, addons
 from .version import VERSION
 from . import torrentio as rdaddon
+from . import watchhistory, metadata
 
 class Browser(Screen):
     skin = """<screen name="StremioPL" position="center,center" size="1080,610" title="Stremio PL" backgroundColor="#101827">
@@ -52,7 +53,7 @@ class Browser(Screen):
         self["detail"]=Label("")
         self["help"]=Label("")
         self["actions"]=ActionMap(["OkCancelActions","DirectionActions","ColorActions"],{
-            "ok":self.pick,"cancel":self.back,"blue":self.toggle,"green":self.search,"red":self.probe,
+            "ok":self.pick,"cancel":self.back,"blue":self.toggle,"green":self.search,"red":self.probe,"yellow":self.info,
             "up":self["items"].up,"down":self["items"].down,
             "left":self["items"].pageUp,"right":self["items"].pageDown},-2)
         self.history=[]
@@ -62,6 +63,8 @@ class Browser(Screen):
         self.cached=None
         self.report=""
         self.rows=[]
+        self.play_label=""
+        self.series_label=""
         self["items"].onSelectionChanged.append(self.detail)
         self.onClose.append(self.abort)
         self.onLayoutFinish.append(self.home)
@@ -69,7 +72,8 @@ class Browser(Screen):
     def home(self):
         self.show_page("Stremio PL",[
             (tr('Movies'),"movie"),(tr('Series'),"series"),(tr('Search movies…'),"?movie"),
-            (tr('Search series…'),"?series"),(tr('Settings'),"settings")],self.choose)
+            (tr('Search series…'),"?series"),(tr("Continue watching"),"continue"),
+            (tr("Watch history"),"watchhistory"),(tr('Settings'),"settings")],self.choose)
 
     def settings(self):
         switch=tr('Disconnect Torrentio RD') if rdaddon.enabled() else tr('Connect Torrentio RD')
@@ -86,7 +90,7 @@ class Browser(Screen):
     def search(self):
         if self.job or not self.rows: return
         if self.action==self.choose:
-            kind="series" if self["items"].getCurrent() in (tr('Search series…'),tr('Series')) else "movie"
+            kind="series" if self.selected_row() and self.selected_row()[0] in (tr('Search series…'),tr('Series')) else "movie"
         elif self.action==self.open_title:
             kind=self.rows[0][1][0]
         else:
@@ -95,6 +99,10 @@ class Browser(Screen):
 
     def open_title(self,pair):
         kind,mid=pair
+        row=self.selected_row()
+        if row and row[1]==pair:
+            self.play_label=row[0]
+            if kind=="series": self.series_label=row[0]
         if not mid: self.choose("?"+kind)
         elif kind=="series": self.series(mid)
         else: self.sources(mid)
@@ -167,15 +175,16 @@ class Browser(Screen):
         self.title_text,self.rows,self.action=title,rows,action
         self["heading"].setText(title[:62])
         self.refresh_version()
-        self["items"].setList([r[0] for r in rows])
-        self["items"].moveToIndex(pos)
+        self.refresh_marks(pos)
         self.detail()
         self.footer()
 
     def footer(self):
+        self["yellowKey"].setText(tr("Information") if self.action in (self.open_title,self.sources,self.open_history) else "")
         test=self.action==self.localtest
         link=self.action in (self.play,self.addon_play,self.external_play)
-        self["redKey"].setText(tr('Test link after playback') if link else tr('Playback diagnostics'))
+        self["redKey"].setText(tr("Next unwatched") if self.action==self.sources else
+            tr('Test link after playback') if link else tr('Playback diagnostics'))
         self["blueKey"].setText(tr('Mode from list') if test else tr('Player  ')+str(self.mode))
         self["help"].setText(tr('OK  play 12 s     EXIT  back     Mode depends on sample') if test else
                              tr('OK  select      EXIT  back      SUBTITLE  subtitles'))
@@ -200,12 +209,99 @@ class Browser(Screen):
             elif mid:
                 parts=[str(x) for x in (meta.get("runtime"),"IMDb "+str(meta["imdbRating"]) if meta.get("imdbRating") else None) if x]
                 text+="   "+"  •  ".join(parts)
-                if meta.get("description"): text+="\n"+str(meta["description"])[:130]
+                if language()=="en" and meta.get("description"): text+="\n"+str(meta["description"])[:130]
             elif row[0].startswith(tr('Search')):
                 note=tr('OK   Open keyboard')
                 text=tr('Enter a title using the on-screen keyboard.')
             self.cover(mid,note)
+            identity=self.row_id(row)
+            if identity:
+                saved=watchhistory.read()
+                state=saved.get(identity,{})
+                if self.action==self.sources:
+                    season=identity.rsplit(":",1)[0]+":"
+                    episodes=[r[1] for r in self.rows if r[1].startswith(season)]
+                    count=sum(1 for ep in episodes if saved.get(ep,{}).get("watched"))
+                    text+=" • %d/%d"%(count,len(episodes))
+                if state.get("watched"): text=tr("Watched")+" • "+text
+                elif identity in resume.read():
+                    point=resume.read()[identity]
+                    duration=state.get("duration") or 0
+                    progress=("%d%% • "%min(99,point*100//duration)) if duration>0 else ""
+                    text=progress+resume.clock(point)+" • "+text
             self["detail"].setText(text[:185])
+
+    def selected_row(self):
+        index=self["items"].getSelectedIndex()
+        return self.rows[index] if self.rows and 0<=index<len(self.rows) else None
+
+    def row_id(self,row):
+        if self.action==self.open_title:
+            return row[1][1] if row[1][0]=="movie" else None
+        if self.action in (self.sources,self.open_history):
+            return row[1]
+        return None
+
+    def refresh_marks(self,pos=None):
+        if pos is None: pos=self["items"].getSelectedIndex()
+        saved, bookmarks=watchhistory.read(), resume.read()
+        if self.action==self.sources and self.rows:
+            count=sum(1 for row in self.rows if saved.get(row[1],{}).get("watched"))
+            self.title_text=tr("Episodes")+" (%d/%d)"%(count,len(self.rows))
+            self["heading"].setText(self.title_text)
+        self["items"].setList([watchhistory.marker(self.row_id(row),saved,bookmarks)+row[0]
+                               if self.row_id(row) else row[0] for row in self.rows])
+        if self.rows: self["items"].moveToIndex(max(0,min(pos,len(self.rows)-1)))
+
+    def show_history(self,continuing):
+        rows=[]
+        for mid,title,item in watchhistory.entries(continuing):
+            rows.append((title,mid,{"id":mid.split(":")[0]}))
+        if not rows:
+            self["detail"].setText(tr("No items yet."))
+            return
+        self.history.append((self.title_text,self.rows,self.action,self["items"].getSelectedIndex()))
+        self.show_page(tr("Continue watching" if continuing else "Watch history"),rows,self.open_history)
+
+    def open_history(self,mid):
+        row=self.selected_row()
+        self.play_label=row[0] if row else mid
+        self.sources(mid)
+
+    def info(self):
+        if self.job or self.closed_ui: return
+        row=self.selected_row()
+        if not row: return
+        if self.action==self.open_title:
+            kind,mid=row[1]
+        elif self.action in (self.sources,self.open_history):
+            mid=row[1]
+            kind="series" if ":" in mid else "movie"
+        else: return
+        if not mid: return
+        can_mark=self.row_id(row) is not None
+        lang=language()
+        fallback=row[2] if len(row)>2 else {}
+        pos=self["items"].getSelectedIndex()
+        action=self.action
+        def show(result):
+            if self.closed_ui or self.action!=action: return
+            from .infocard import InfoCard
+            def selected(command):
+                if self.closed_ui: return
+                if command=="play":
+                    self["items"].moveToIndex(pos)
+                    action(row[1])
+                elif command=="mark" and can_mark:
+                    try:
+                        title=(self.series_label+" • "+row[0]) if action==self.sources else row[0]
+                        marked=watchhistory.toggle(mid,title)
+                        self.refresh_marks(pos)
+                        self["detail"].setText(tr("Marked watched" if marked else "Marked unwatched"))
+                    except (IOError,OSError):
+                        self["detail"].setText(tr("Could not save watch status."))
+            self.session.openWithCallback(selected,InfoCard,mid,result,can_mark)
+        self.run(lambda stop:metadata.lookup(kind,mid,lang,fallback),show)
 
     def pick(self):
         if self.job or not self.rows: return
@@ -240,6 +336,7 @@ class Browser(Screen):
         self["detail"].setText(tr('Connecting…'))
         self["help"].setText(tr('EXIT  cancel'))
         def success(result):
+            if self.closed_ui: return
             if self.job is job:
                 self.job=None
                 self.installing=False
@@ -277,6 +374,9 @@ class Browser(Screen):
         self.session.openWithCallback(done,FilmPlayer,ref,"local:test",mode)
 
     def choose(self,kind):
+        if kind in ("continue","watchhistory"):
+            self.show_history(kind=="continue")
+            return
         if kind=="settings":
             self.history.append((self.title_text,self.rows,self.action,self["items"].getSelectedIndex()))
             self.settings()
@@ -298,7 +398,7 @@ class Browser(Screen):
             try:
                 set_language("en" if language() == "pl" else "pl")
                 self["find"].setText(tr('Green   Search'))
-                self["yellowKey"].setText(tr('Audio during playback'))
+                self["yellowKey"].setText(tr("Information"))
                 self.settings()
                 self["items"].moveToIndex(len(self.rows)-1)
             except OSError:
@@ -505,9 +605,21 @@ class Browser(Screen):
         self.load((tr('Results   /   ')+q) if q else (tr('Movies') if kind=="movie" else tr('Series')),get_rows,self.open_title)
 
     def series(self,mid):
-        self.load(tr('Episodes'),lambda stop:api.episodes(mid),self.sources)
+        def done(rows):
+            if not rows:
+                self["detail"].setText(tr("No items yet."))
+                return
+            self.history.append((self.title_text,self.rows,self.action,self["items"].getSelectedIndex()))
+            saved=watchhistory.read()
+            first=next((i for i,row in enumerate(rows) if not saved.get(row[1],{}).get("watched")),0)
+            count=sum(1 for row in rows if saved.get(row[1],{}).get("watched"))
+            self.show_page(tr('Episodes')+" (%d/%d)"%(count,len(rows)),[(r[0],r[1],{"id":mid}) for r in rows],self.sources,first)
+        self.run(lambda stop:api.episodes(mid),done)
 
     def sources(self,mid):
+        row=self.selected_row()
+        if row and self.action==self.sources and row[1]==mid:
+            self.play_label=(self.series_label+" • "+row[0]).strip(" •")
         self.current_mid=mid
         kind="series" if ":" in mid else "movie"
         others=[r for r in addons.entries() if r.get("enabled") and kind in r.get("types",[])]
@@ -567,6 +679,15 @@ class Browser(Screen):
         self.run(lambda stop:api.files(source,stop),listed)
 
     def probe(self):
+        if self.action==self.sources and not self.job:
+            saved=watchhistory.read()
+            index=next((i for i,row in enumerate(self.rows) if not saved.get(row[1],{}).get("watched")),None)
+            if index is None:
+                self["detail"].setText(tr("No unwatched episodes."))
+            else:
+                self["items"].moveToIndex(index)
+                self.detail()
+            return
         if self.job or self.action not in (self.play,self.addon_play,self.external_play): return
         if not self.cached or self.cached[0]!=self.rows[self["items"].getSelectedIndex()][1]:
             self["detail"].setText(tr('First play the selected file with OK.'))
@@ -608,7 +729,7 @@ class Browser(Screen):
             ref.setName(name)
             self.detail()
             from .player import FilmPlayer
-            self.session.openWithCallback(self.returned,FilmPlayer,ref,mid,self.mode,point)
+            self.session.openWithCallback(self.returned,FilmPlayer,ref,mid,self.mode,point,self.play_label or mid)
         if self.cached and self.cached[0]==pair and monotonic()-self.cached[2]<180:
             start(self.cached[1])
         else:

@@ -10,7 +10,7 @@ from legacy.StremioPL.version import VERSION as LEGACY_VERSION
 from StremioPL.version import VERSION as MODERN_VERSION
 
 
-FILES = ("__init__.py", "client.py", "player.py", "plugin.py", "resume.py",
+FILES = ("__init__.py", "client.py", "player.py", "plugin.py", "resume.py", "watchhistory.py", "metadata.py", "infocard.py",
          "subs.py", "preferences.py", "addons.py", "i18n.py", "pl.py", "torrentio.py", "ui.py", "updater.py", "webconfig.py", "openwebif.py", "version.py", "test.mkv", "test.mp4")
 PREFIX = "usr/lib/enigma2/python/Plugins/Extensions/StremioPL/"
 CONTROL = """Package: enigma2-plugin-extensions-stremiopl

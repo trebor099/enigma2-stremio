@@ -86,6 +86,8 @@ class Service(object):
 class Controls(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
+        from StremioPL import watchhistory
+        watchhistory.PATH = os.path.join(self.tmp,'watched.json')
         i18n.PATH = os.path.join(self.tmp,'lang')
         resume.PATH = os.path.join(self.tmp,'resume')
         self.nav = Service()

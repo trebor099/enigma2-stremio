@@ -40,6 +40,7 @@ def save(mid,seconds):
 class Bookmark(object):
     def __init__(self,mid,target=0):
         self.mid=mid
+        self.title=''
         self.pending=target
         self.position=0
         self.duration=0
@@ -84,10 +85,12 @@ class Bookmark(object):
 
     def commit(self,reason=""):
         if not valid(self.mid) or self.pending or self.failed: return
-        finished=(self.duration and self.position>=self.duration-5 and self.position>0)
-        if reason=="EOF" and not self.duration and self.position>=10: finished=True
+        finished=bool(self.duration and self.position>=max(1, self.duration*0.9))
+        
         if not finished and self.position<10: return
         try:
+            from . import watchhistory
+            watchhistory.record(self.mid,self.title,finished,self.position,self.duration)
             save(self.mid,0 if finished else self.position)
             self.last_error=False
         except (IOError,OSError): self.last_error=True

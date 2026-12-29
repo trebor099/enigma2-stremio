@@ -74,6 +74,8 @@ from StremioPL import ui, player, gui_compat
 class Regression(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
+        from StremioPL import watchhistory
+        watchhistory.PATH = os.path.join(self.tmp,'watched.json')
         for mod in (i18n, preferences, resume, addons):
             mod.PATH = os.path.join(self.tmp, mod.__name__)
         torrentio.ROOT = os.path.join(self.tmp, 'torrentio')

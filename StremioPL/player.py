@@ -22,8 +22,9 @@ class Caption(Screen):
 
 class FilmPlayer(MoviePlayer):
     ENABLE_RESUME_SUPPORT=False
-    def __init__(self,session,ref,mid,mode=4097,resume_at=0):
+    def __init__(self,session,ref,mid,mode=4097,resume_at=0,title=""):
         self.bookmark=resume.Bookmark(mid,resume_at)
+        self.bookmark.title=title
         self.started_at=monotonic()
         self.mode_pl=mode
         self.loading_stream = True
