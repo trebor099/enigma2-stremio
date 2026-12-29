@@ -2,35 +2,43 @@
 
 **English** | [Polski](README.pl.md)
 
-Stremio PL is an independent Enigma2 plugin for browsing movies and series and playing supported Real-Debrid streams through Torrentio. It is not affiliated with Stremio, Torrentio, or Real-Debrid.
+Independent bilingual Enigma2 plugin for browsing movies and series and playing supported streams from configured Stremio add-ons. This project is not affiliated with Stremio, Torrentio, Real-Debrid or TMDB. Use media you are authorized to access.
 
+## Current releases — 0.8.0 (test)
 
-## Experimental releases — 0.7.0
+| Edition | Runtime | Latest test release | Source |
+|---|---|---|---|
+| Standard | Python 3.8+ | [0.8.0](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.8.0) | [StremioPL/](StremioPL/) |
+| Legacy | Python 2.7.9+ (2.7.18 preferred) | [0.8.0](https://github.com/trebor099/enigma2-stremio/releases/tag/legacy-v0.8.0) | [legacy/StremioPL/](legacy/StremioPL/) |
 
-The stable release remains 0.6.6. The test release has two independently maintained variants: [Python 3](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.7.0) and [Python 2.7 Legacy](https://github.com/trebor099/enigma2-stremio/releases/tag/legacy-v0.7.0). See the [automatic installer and English instructions](https://github.com/trebor099/enigma2-stremio/blob/release/0.7.0/INSTALL.md) and [Legacy limitations](https://github.com/trebor099/enigma2-stremio/blob/release/0.7.0/LEGACY.md). Do not install both packages. Receiver compatibility testing remains pending.
+The previous [stable release 0.6.6](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.6.6) remains available for Python 3. The 0.8.0 release is a pre-release for both runtimes. Automated Python 2.7/3 tests, installer checksums and live TMDB PL/EN metadata checks passed; physical receiver testing of 0.8.0 remains pending. OpenPLi 10 is the Python 3 development target; OpenATV 6.4 is the Legacy test target. Do not install both packages on one image.
 
 ## Features
 
-- Browse and search movie and series catalogues and view available posters.
-- Connect or disconnect Torrentio RD in Settings and test a Real-Debrid account.
-- Switch the interface between Polish and English under Settings → Language (English by default).
-- Check and install newer releases from GitHub in Settings, using the remote control.
-- Test local MKV and MP4 playback, select a player mode and resume playback.
-- Add trusted Stremio manifest URLs for compatible HTTPS movie and series streams; enable, disable, test or remove providers.
-- Select audio and subtitle tracks. Subtitle search and preferred audio follow the receiver language by default, with independent overrides.
+- Movie/series catalogues, search, posters and episode selection.
+- Localized information card (yellow on title lists): synopsis, year, genre, duration, rating, director and cast when available. TMDB metadata with a labeled Cinemeta English fallback.
+- Continue watching and Watch history; separate progress for each episode, [OK] watched / [>] started, manual status change and first unwatched episode selection. Automatic watched status after 90% of a known duration.
+- English (default) or Polish interface. Independent subtitle and preferred audio languages, automatically following receiver language by default.
+- Trusted Stremio manifest URLs with compatible direct HTTPS streams; optional Real-Debrid connection and account test. No built-in torrent streaming engine.
+- Local MKV/MP4 tests, selectable player modes, resume playback, audio selection and EXIT during loading.
+- Remote-control updates from GitHub for both variants; separate release channels.
+- Optional bilingual HTTPS configuration through OpenWebif → Extras → StremioPL, or SSH tunnel, including updates and GUI restart (**Python 3 only**).
 
-- Optional bilingual web configuration through **OpenWebif → Extras → StremioPL** (HTTPS) or an authenticated SSH tunnel; view saved receiver settings and manage add-ons without exposing API keys; install updates and request a GUI restart.
+## Installation and updates
 
-## Installation
+Run on the receiver via SSH as root. The automatic installer detects the Python runtime used by Enigma2, verifies the package SHA-256, installs required dependencies through opkg and checks the installed version. It does not replace system Python or modify feeds.
 
-See the [required packages and recommended players](INSTALL.md#requirements) before installing. The IPK declares dependencies for opkg.
+```sh
+cd /tmp &&
+wget -O stremiopl-install.sh https://raw.githubusercontent.com/trebor099/enigma2-stremio/v0.8.0/install.sh &&
+sh /tmp/stremiopl-install.sh
+```
 
-Install or update directly on the receiver over SSH using the commands in [INSTALL.md](INSTALL.md). The procedure downloads the [0.6.6 stable package](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.6.6), checks SHA-256 and installs it with opkg. You can also build from source with `python3 build.py`.
+Restart Enigma2 GUI after installation and after recordings finish. To update from Python 3 0.7.5 or Legacy 0.7.6+, open **Settings → Check for updates**.
 
-[Polish installation guide](INSTRUKCJA.md)
+- [English installation guide](INSTALL.md) · [Polish guide](INSTRUKCJA.md)
+- [Legacy requirements and limitations](LEGACY.md) · [0.8.0 release notes](RELEASE-080.md) · [All releases](https://github.com/trebor099/enigma2-stremio/releases)
 
 ## Development
 
-Read the [contribution guide](CONTRIBUTING.md) ([Polski](CONTRIBUTING.pl.md)) and run `sh test.sh`. Tests use simulated Enigma2 components and do not replace receiver testing.
-
-Use the plugin only with media you are authorized to access. Availability depends on external providers.
+See [contribution guide](CONTRIBUTING.md) ([Polski](CONTRIBUTING.pl.md)). Run `python3 build.py` to build both packages and `sh tests/check080.sh` to verify the committed 0.8.0 packages. Automated tests use simulated Enigma2 components; they do not replace receiver testing. [Report an issue](https://github.com/trebor099/enigma2-stremio/issues/new) with receiver model, image, Python version and sanitized logs.

@@ -1,0 +1,42 @@
+name: Legacy 0.7.3 test release
+on:
+  push:
+    branches: ['release/legacy-0.7.3']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          cd release-assets/legacy
+          sha256sum -c SHA256SUMS
+          mkdir unpack
+          ar p StremioPL_0.7.3_py2_all.ipk data.tar.gz | tar -xz -C unpack
+          for f in ../../legacy/StremioPL/*.py; do
+            cmp "$f" "unpack/usr/lib/enigma2/python/Plugins/Extensions/StremioPL/$(basename "$f")"
+          done
+      - name: Python 2.7 menu sorting and core tests on packaged files
+        run: |
+          docker run --rm --network none -v "$PWD:/src:ro" -w /src -e PYTHONPATH=/src/release-assets/legacy/unpack/usr/lib/enigma2/python/Plugins/Extensions python:2.7.18-buster sh -ec 'python -B tests/check_actions.py && python -B tests/check_descriptor.py && python -B tests/test_legacy070.py'
+  publish:
+    needs: verify
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release-assets/legacy
+          gh release create legacy-v0.7.3 StremioPL_0.7.3_py2_all.ipk SHA256SUMS --target "$GITHUB_SHA" --prerelease --title "StremioPL Legacy 0.7.3 – Python 2.7 (test)" --notes-file ../../RELEASE-LEGACY-073.md
+          mkdir verify
+          gh release download legacy-v0.7.3 -D verify -p StremioPL_0.7.3_py2_all.ipk
+          cd verify
+          sha256sum -c ../SHA256SUMS

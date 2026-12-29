@@ -2,34 +2,43 @@
 
 [English](README.md) | **Polski**
 
-Stremio PL to niezależna wtyczka Enigma2 do przeglądania filmów i seriali oraz odtwarzania obsługiwanych strumieni Real-Debrid przez Torrentio. Projekt nie jest powiązany ze Stremio, Torrentio ani Real-Debrid.
+Niezależna dwujęzyczna wtyczka Enigma2 do przeglądania filmów i seriali oraz odtwarzania zgodnych strumieni ze skonfigurowanych dodatków Stremio. Projekt nie jest powiązany ze Stremio, Torrentio, Real-Debrid ani TMDB. Korzystaj z materiałów, do których masz uprawnienia.
 
-## Wydania testowe — 0.7.0
+## Aktualne wydania — 0.8.0 (testowe)
 
-Wersją stabilną pozostaje 0.6.6. Wydanie testowe ma dwa niezależnie rozwijane warianty: [Python 3](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.7.0) oraz [Python 2.7 Legacy](https://github.com/trebor099/enigma2-stremio/releases/tag/legacy-v0.7.0). Zobacz [instalator automatyczny i instrukcję PL](https://github.com/trebor099/enigma2-stremio/blob/release/0.7.0/INSTRUKCJA.md) oraz [ograniczenia Legacy](https://github.com/trebor099/enigma2-stremio/blob/release/0.7.0/LEGACY.pl.md). Nie instaluj obu pakietów. Testy na fizycznych dekoderach nadal są wymagane.
+| Wariant | Środowisko | Najnowsze wydanie testowe | Kod źródłowy |
+|---|---|---|---|
+| Standardowy | Python 3.8+ | [0.8.0](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.8.0) | [StremioPL/](StremioPL/) |
+| Legacy | Python 2.7.9+ (zalecany 2.7.18) | [0.8.0](https://github.com/trebor099/enigma2-stremio/releases/tag/legacy-v0.8.0) | [legacy/StremioPL/](legacy/StremioPL/) |
+
+Poprzednie [wydanie stabilne 0.6.6](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.6.6) pozostaje dostępne dla Pythona 3. Wersja 0.8.0 to wydanie testowe obu wariantów. Testy automatyczne Python 2.7/3, sumy kontrolne instalatorów i pobieranie opisów TMDB PL/EN zakończyły się pomyślnie; testy 0.8.0 na fizycznych dekoderach nadal są wymagane. OpenPLi 10 jest środowiskiem rozwoju Python 3, a OpenATV 6.4 celem testów Legacy. Nie instaluj obu pakietów na jednym obrazie systemu.
 
 ## Funkcje
 
-- Katalog filmów i seriali, wyszukiwanie oraz plakaty.
-- Połączenie i odłączenie Torrentio RD oraz test konta.
-- Interfejs po angielsku lub polsku. Wybór w Settings → Language.
-- Sprawdzanie wersji i instalowanie aktualizacji z GitHuba przy użyciu pilota.
-- Lokalne testy MKV i MP4, wybór trybu odtwarzacza oraz wznawianie odtwarzania.
-- Wybór audio i napisów, w tym wyszukiwanie napisów online według preferencji.
-
-- Konfigurowalne języki napisów i audio (domyślnie język dekodera).
-- Dodatki Stremio przez manifest.json: zgodne źródła HTTPS, włączanie, wyłączanie, testowanie i usuwanie.
-
-- Opcjonalny dwujęzyczny panel WWW przez **OpenWebif → Dodatki → StremioPL** (HTTPS) lub uwierzytelniony tunel SSH; podgląd zapisanej konfiguracji i zarządzanie dodatkami bez ujawniania kluczy API, instalowanie aktualizacji i restart GUI.
+- Katalog filmów i seriali, wyszukiwanie, plakaty i wybór odcinków.
+- Karta informacji (żółty na liście tytułów): opis, rok, gatunek, czas trwania, ocena, reżyser i obsada, gdy dane są dostępne. Metadane TMDB w PL/EN, z oznaczonym angielskim opisem zapasowym z Cinemeta.
+- Kontynuuj oglądanie i Historia oglądania. Oddzielny postęp dla każdego odcinka, [OK] obejrzany / [>] rozpoczęty, ręczna zmiana statusu i wybór pierwszego nieobejrzanego odcinka. Automatyczny status po 90% znanej długości.
+- Interfejs po angielsku (domyślnie) lub polsku. Niezależny język napisów i preferowanego audio, domyślnie zgodny z językiem dekodera.
+- Zaufane manifesty Stremio ze zgodnymi bezpośrednimi źródłami HTTPS, opcjonalne połączenie Real-Debrid i test konta. Brak wbudowanego silnika torrentów.
+- Lokalne testy MKV/MP4, wybór odtwarzacza, wznawianie, wybór audio i EXIT podczas ładowania.
+- Aktualizacje pilotem z GitHuba w obu wariantach, z oddzielnymi kanałami wydań.
+- Opcjonalny dwujęzyczny panel WWW przez OpenWebif → Dodatki → StremioPL (HTTPS) lub tunel SSH, w tym aktualizacja i restart GUI (**tylko Python 3**).
 
 ## Instalacja i aktualizacja
 
-Zobacz [wymagane pakiety i zalecane odtwarzacze](INSTRUKCJA.md#wymagane-pakiety). Pakiet IPK deklaruje zależności obsługiwane przez opkg.
+Uruchom na dekoderze przez SSH jako root. Instalator automatyczny wykrywa Pythona używanego przez Enigmę2, weryfikuje sumę SHA-256 pakietu, instaluje wymagane zależności przez opkg i kontroluje zainstalowaną wersję. Nie podmienia systemowego Pythona ani nie zmienia feedów.
 
-[Pobierz wersję stabilną 0.6.6](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.6.6) lub wykonaj polecenia z [polskiej instrukcji instalacji](INSTRUKCJA.md). Pakiet można pobrać i zainstalować bezpośrednio przez SSH. Od wersji 0.4.7 kolejne aktualizacje można instalować w ustawieniach wtyczki.
+```sh
+cd /tmp &&
+wget -O stremiopl-install.sh https://raw.githubusercontent.com/trebor099/enigma2-stremio/v0.8.0/install.sh &&
+sh /tmp/stremiopl-install.sh
+```
+
+Po instalacji i zakończeniu nagrań zrestartuj GUI Enigma2. Aktualizacja z Python 3 0.7.5 lub Legacy 0.7.6+ jest dostępna w **Ustawienia → Sprawdź aktualizacje**.
+
+- [Polska instrukcja instalacji](INSTRUKCJA.md) · [English guide](INSTALL.md)
+- [Wymagania i ograniczenia Legacy](LEGACY.pl.md) · [Zmiany 0.8.0](RELEASE-080.md) · [Wszystkie wydania](https://github.com/trebor099/enigma2-stremio/releases)
 
 ## Rozwój projektu
 
-Zachęcamy do zgłaszania błędów, pomysłów i zmian. Przeczytaj [poradnik dla współtwórców](CONTRIBUTING.pl.md). Testy uruchamiane przez `sh test.sh` symulują komponenty Enigma2. Weryfikacja na dekoderze pozostaje niezbędna.
-
-Korzystaj wyłącznie z materiałów, do których masz uprawnienia. Dostępność zależy od zewnętrznych usług.
+Zachęcamy do zgłaszania błędów, pomysłów i zmian. Zobacz [poradnik dla współtwórców](CONTRIBUTING.pl.md). Polecenie `python3 build.py` tworzy oba pakiety; `sh tests/check080.sh` weryfikuje pakiety 0.8.0 zapisane w repozytorium. Testy automatyczne symulują komponenty Enigma2 i nie zastępują testów na dekoderach. [Zgłoś błąd](https://github.com/trebor099/enigma2-stremio/issues/new), podając model, obraz systemu, wersję Pythona i zanonimizowane logi.

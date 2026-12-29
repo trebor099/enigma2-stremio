@@ -1,0 +1,75 @@
+name: Legacy 0.7.7 test release
+on:
+  push:
+    branches: ['release/legacy-0.7.7']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          cd release-assets/legacy
+          sha256sum -c SHA256SUMS
+          mkdir unpack
+          sh -n ../../install.sh
+          ar p StremioPL_0.7.7_py2_all.ipk control.tar.gz | tar -xz -C unpack
+          sh -n unpack/preinst
+          sh -n unpack/postinst
+          grep -Fx "Version: 0.7.7" unpack/control
+          ar p StremioPL_0.7.7_py2_all.ipk data.tar.gz | tar -xz -C unpack
+          for f in ../../legacy/StremioPL/*.py; do
+            cmp "$f" "unpack/usr/lib/enigma2/python/Plugins/Extensions/StremioPL/$(basename "$f")"
+          done
+      - name: Python 2.7 GUI and core regressions on packaged files
+        run: |
+          docker run --rm --network none -v "$PWD:/src:ro" -w /src -e PYTHONPATH=/src/release-assets/legacy/unpack/usr/lib/enigma2/python/Plugins/Extensions python:2.7.18-buster sh -ec 'python -B tests/check_actions.py && python -B tests/check_descriptor.py && python -B tests/test_legacy070.py && python -B tests/test_legacy074.py && python -B tests/test_legacy075.py && python -B tests/test_legacy076.py'
+  publish:
+    needs: verify
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release-assets/legacy
+          gh release create legacy-v0.7.7 StremioPL_0.7.7_py2_all.ipk SHA256SUMS --target "$GITHUB_SHA" --prerelease --title "StremioPL Legacy 0.7.7 – Python 2.7 (test)" --notes-file ../../RELEASE-LEGACY-077.md
+          mkdir verify
+          gh release download legacy-v0.7.7 -D verify -p StremioPL_0.7.7_py2_all.ipk
+          cd verify
+          sha256sum -c ../SHA256SUMS
+  check-discovery:
+    needs: publish
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release-assets/legacy
+          mkdir previous
+          ar p StremioPL_0.7.6_py2_all.ipk data.tar.gz | tar -xz -C previous
+          export PYTHONPATH="$PWD/previous/usr/lib/enigma2/python/Plugins/Extensions"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/legacy-v0.7.7" > published.json
+          python3 -B - <<'PY'
+          import hashlib, json, pathlib
+          from StremioPL import legacy_updater as updater
+          assert updater.VERSION == "0.7.6"
+          release = json.loads(pathlib.Path("published.json").read_text())
+          assert updater.select_release([release]) == ("legacy-v0.7.7", True)
+          name = "StremioPL_0.7.7_py2_all.ipk"
+          digest = updater.expected_hash(pathlib.Path("SHA256SUMS").read_bytes(), name)
+          assert hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest() == digest
+          print("Legacy 0.7.6 accepts published 0.7.7 metadata and checksum")
+          PY

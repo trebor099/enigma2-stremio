@@ -1,14 +1,19 @@
-# Installation and setup
+# Stremio PL 0.8.0 — installation and setup
 
 **English** | [Polski](INSTRUKCJA.md)
 
 ## Requirements
 
-A Python 3 Enigma2 image with opkg, the Python JSON and Twisted core packages, internet access, and a Real-Debrid account for RD streams are required. Local playback tests work without an account or internet access. OpenPLi 10 has been used in development. OpenATV has not yet been verified on a receiver, so installation and playback cannot be guaranteed there.
+| Edition | Runtime | Latest test release | Source |
+|---|---|---|---|
+| Standard | Python 3.8+ | [0.8.0](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.8.0) | [StremioPL/](StremioPL/) |
+| Legacy | Python 2.7.9+ (2.7.18 preferred) | [0.8.0](https://github.com/trebor099/enigma2-stremio/releases/tag/legacy-v0.8.0) | [legacy/StremioPL/](legacy/StremioPL/) |
+
+An Enigma2 image with opkg, the matching runtime and working HTTPS is required. Python 3.8+ (e.g. OpenPLi 10) is the standard build. Python 2.7.9+ (e.g. OpenATV 6.4) is Legacy; see [limitations](LEGACY.md). Both 0.8.0 packages are test releases; automated tests passed, physical receiver tests remain pending. A Real-Debrid account is optional and is needed only for RD sources. Local playback tests work without an account or internet access.
 
 ### Required packages
 
-The version 0.6.6 IPK declares these exact package names in its Depends field.
+The 0.8.0 standard IPK declares these exact dependencies:
 
 | Package (opkg) | Purpose |
 |---|---|
@@ -21,6 +26,8 @@ The version 0.6.6 IPK declares these exact package names in its Depends field.
 | `python3-crypt` | Hashing and checksum verification |
 | `python3-compression` | Compressed responses and subtitles |
 | `ca-certificates` | TLS certificate verification |
+
+**Legacy (Python 2.7) required packages:** `enigma2`, `python-core`, `python-json`, `python-twisted-core`, `python-netclient`, `python-crypt`, `python-compression`, `ca-certificates`. No Python 3 packages or web server are required by Legacy. The standard build additionally recommends `python3-twisted-web` for OpenWebif integration.
 
 opkg resolves missing required packages from the receiver's configured package feeds during installation. Related dependencies may also be installed. If a required package cannot be resolved, installation can fail. No external feed is added.
 
@@ -42,7 +49,7 @@ Run this command on the receiver via SSH.
 opkg list-installed | grep -E '^(enigma2|python3-core|python3-json|python3-twisted-core|python3-netclient|python3-netserver|python3-crypt|python3-compression|ca-certificates|enigma2-plugin-systemplugins-serviceapp|gstplayer|exteplayer3) '
 ```
 
-A missing line means the corresponding package was not listed as installed. To check whether the optional players are available from the system feeds, run the following.
+For Legacy instead use `opkg list-installed | grep -E '^(enigma2|python-core|python-json|python-twisted-core|python-netclient|python-crypt|python-compression|ca-certificates|enigma2-plugin-systemplugins-serviceapp|gstplayer|exteplayer3) '`. A missing line means the corresponding package was not listed as installed. To check whether the optional players are available from the system feeds, run the following.
 
 ```sh
 opkg update
@@ -65,36 +72,27 @@ Connect to the receiver as root (replace RECEIVER_IP with its IP address).
 ssh root@RECEIVER_IP
 ```
 
-Close the plugin before updating. Paste the following block into the receiver's SSH session. It downloads the selected release and checksum over HTTPS, verifies the package and installs it using opkg. No separate file transfer is needed.
+Close the plugin before updating and back up your receiver settings. Run the automatic installer on the receiver as root:
 
 ```sh
-(
-  version=0.6.6
-  base="https://github.com/trebor099/enigma2-stremio/releases/download/v$version"
-  package="StremioPL_${version}_all.ipk"
-  dir=$(mktemp -d /tmp/stremiopl.XXXXXX) || exit 1
-  trap 'rm -rf "$dir"' EXIT
-  cd "$dir" || exit 1
-  wget -O "$package" "$base/$package" &&
-  wget -O SHA256SUMS "$base/SHA256SUMS" &&
-  sha256sum -c SHA256SUMS &&
-  opkg update &&
-  opkg install "./$package" &&
-  opkg list-installed | grep '^enigma2-plugin-extensions-stremiopl '
-)
+cd /tmp &&
+wget -O stremiopl-install.sh https://raw.githubusercontent.com/trebor099/enigma2-stremio/v0.8.0/install.sh &&
+sh /tmp/stremiopl-install.sh
 ```
 
-The same block installs the plugin for the first time or updates an older version. For a future release, change the version number to the one listed in [Releases](https://github.com/trebor099/enigma2-stremio/releases). The current release is a pre-release, so the version is explicit. Do not remove the old package first. Settings, token and resume data are stored separately under /etc/enigma2.
+The script selects the runtime used by Enigma2 (Python 3 or Legacy); if identification is ambiguous it stops rather than guessing. It downloads the matching release and checksum, verifies SHA-256 and uses opkg to install missing required dependencies. If a feed refresh fails, it tries existing indexes. If installation or verification fails, it stops. It never replaces system Python or changes feeds. Both packages use the same opkg package name; do not install both. The script requires opkg, wget, sha256sum, mktemp and awk.
 
-If checksum verification fails, the block stops before installation. If sha256sum is missing, install the appropriate checksum utility for your image before continuing. Restart the Enigma2 graphical interface after recordings have finished. Open Stremio PL from the plugin menu.
+For manual downloads, use the matching release in the table: `StremioPL_0.8.0_all.ipk` (Python 3) or `StremioPL_0.8.0_py2_all.ipk` (Legacy), plus its own SHA256SUMS. Verify the checksum before running opkg install. Do not use force-depends or disable TLS verification.
+
+Restart the Enigma2 GUI after successful installation and after recordings finish. Settings, token, history and resume data remain under /etc/enigma2. Open Stremio PL from the plugin menu. Older stable version 0.6.6 remains available in [Releases](https://github.com/trebor099/enigma2-stremio/releases).
 
 ## Update from the plugin menu
 
-Starting with version 0.4.7, open **Settings → Check for updates**. From version 0.4.10, the current version is shown in the top-right corner of the plugin screens. The update option itself has no version number. After a successful installation, the header shows the newly installed version and indicates that a restart is required. The plugin checks published releases, including newer test releases that are explicitly labelled, and asks for confirmation before downloading and installing. It checks the SHA-256 checksum first. Starting with 0.4.9, the updater also attempts to refresh the package lists before installation. Keep power connected during installation. Once installation succeeds, confirm the restart prompt to restart the Enigma2 graphical interface using the receiver’s native restart dialog. The default answer is No. You can postpone restarting until recordings finish and select Check for updates again or restart from the power menu. Account and language settings remain on the receiver.
+On Python 3 0.7.5 or Legacy 0.7.6+ (including 0.7.7), open **Settings → Check for updates**. From version 0.4.10, the current version is shown in the top-right corner of the plugin screens. The update option itself has no version number. After a successful installation, the header shows the newly installed version and indicates that a restart is required. Each variant checks only its own release channel (`v...` for Python 3, `legacy-v...` for Python 2.7), including newer test releases that are explicitly labelled, and asks for confirmation before downloading and installing. It checks the SHA-256 checksum first. Starting with 0.4.9, the updater also attempts to refresh the package lists before installation. Keep power connected during installation. Once installation succeeds, confirm the restart prompt to restart the Enigma2 graphical interface using the receiver’s native restart dialog. The default answer is No. You can postpone restarting until recordings finish and select Check for updates again or restart from the power menu. Account and language settings remain on the receiver.
 
 ## Language and account
 
-New installations start in English. Select **Settings → Language** and press OK to switch to Polish. Choose **Ustawienia → Język** to switch back. Updates preserve a saved choice in `/etc/enigma2/stremiopl.language`. Provider metadata and receiver menus keep their own language.
+New installations start in English. Select **Settings → Language** and press OK to switch to Polish. Choose **Ustawienia → Język** to switch back. Updates preserve a saved choice in `/etc/enigma2/stremiopl.language`. The information card uses the plugin language when available; the catalogue and receiver menus keep their own language.
 
 The plugin reads a personal Real-Debrid token from `/etc/enigma2/stremiopl.token`. Create this file securely on the receiver and restrict permissions with `chmod 600 /etc/enigma2/stremiopl.token`. Never publish or share the token. Select Connect Torrentio RD under Settings and confirm the warning. The token is sent to Torrentio in its HTTPS request URL. Choose **Test Real-Debrid connection** to verify the account. Disconnect turns off Torrentio RD and the Real-Debrid connection test but retains the token on the receiver for reconnection. Other enabled add-ons remain independent. If no compatible provider is enabled, the plugin offers to open add-on or connection settings instead of showing an empty list. Torrent-only sources are not directly playable.
 
@@ -122,7 +120,9 @@ https://raw.githubusercontent.com/trebor099/enigma2-stremio/main/tests/manifest/
 
 For a real account-backed provider such as AllDebrid, configure a trusted compatible Stremio add-on with your own account, then copy its configured manifest URL into StremioPL. No separate AllDebrid API client is required for add-ons returning direct HTTPS media links. Do not copy your manifest URL into public issues or messages. A successful connection test verifies only the manifest; provider-specific playback, resolver URLs, and any account-dependent functionality still require testing. Do not add a manifest containing credentials unless you trust the provider.
 
-## Web configuration (0.6.6)
+## Web configuration (Python 3 only)
+
+Legacy has no OpenWebif or standalone web panel. Use the TV plugin or SSH for Legacy configuration and updates.
 
 The optional PL/EN web panel shares settings with the TV plugin. After sign-in, Current configuration shows the saved interface language, subtitle and audio preferences, player, RD activation and token status, and add-on counts. The add-on list shows saved manifests, their enabled state and supported media types; private configuration paths and tokens remain hidden. Use the test buttons to check live connectivity. Choose OpenWebif HTTPS (see below) or the standalone SSH fallback. The standalone server listens only on receiver loopback and never starts at boot. Temporary pairing and SSH sessions expire after 15 minutes and stop when the plugin is closed. Authenticated OpenWebif HTTPS access follows its own server-side session and does not require the TV plugin to remain open.
 
@@ -134,7 +134,7 @@ ssh -N -L 127.0.0.1:8765:127.0.0.1:8765 root@RECEIVER_IP
 ```
 
 3. Open `http://127.0.0.1:8765/` in a browser on the same computer. Sign in as `stremio` using the code displayed on the receiver.
-4. Save the interface language, subtitle/audio preferences and player mode. Manage trusted manifests, replace the RD token or enable/disable/test RD, and check for updates. Saved credentials are not displayed. Installation and GUI restart remain in the TV plugin. Reopen the TV plugin to refresh its settings.
+4. Save the interface language, subtitle/audio preferences and player mode. Manage trusted manifests, replace the RD token or enable/disable/test RD, and check for updates. Saved credentials are not displayed. Authenticated web updates and GUI restart are described below. Reopen the TV plugin to refresh its settings.
 5. Close the plugin or select Web configuration again and stop the server. Close the SSH terminal.
 
 The SSH tunnel encrypts the connection. Do not expose port 8765 to the LAN or internet, bypass authentication, or forward it on your router. A telephone requires a trusted SSH client supporting local forwarding. If the panel cannot start, verify `python3-netserver`, port 8765, and SSH local-forwarding support.
@@ -145,7 +145,7 @@ Starting with 0.6.3, the authenticated web panel has an **Updates** section. Sel
 
 After a verified installation, the panel shows the installed version and **Restart Enigma2**. Confirm explicitly to restart only the Enigma2 GUI, not the entire receiver. The native restart mechanism protects recordings and other receiver activities; depending on the image, it may show a warning on the TV. If a restart is blocked, try again later. A restart ends the web session; reconnect to OpenWebif HTTPS and sign in again if required. For temporary PIN access, reopen Web configuration on the receiver. If installation fails, the error is displayed and no restart is offered.
 
-To upgrade from 0.6.2 to 0.6.3, use the TV plugin or SSH first, because older web panels only check for updates. Version 0.6.4 is the dedicated test release for updating from 0.6.3 via the web panel.
+If the old web panel cannot install updates, first use the TV plugin or the SSH installer.
 
 ### OpenWebif
 
@@ -153,7 +153,13 @@ OpenWebif has an [external web-resource registration mechanism](https://github.c
 
 ### Torrentio without a premium account
 
-Choose **Settings → Stremio add-ons → Add Torrentio without account** (also in the web panel) and confirm the trust prompt. This adds the public manifest without passing the RD key. Only compatible direct HTTPS sources are playable. When the add-on returns torrent-only `infoHash` sources, a separate streaming engine is required. Version 0.6.6 does not include or install such an engine; premium-free torrent playback is not implemented. Use authorized media only.
+Choose **Settings → Stremio add-ons → Add Torrentio without account** (also in the web panel) and confirm the trust prompt. This adds the public manifest without passing the RD key. Only compatible direct HTTPS sources are playable. When the add-on returns torrent-only `infoHash` sources, a separate streaming engine is required. Version 0.8.0 does not include or install such an engine; premium-free torrent playback is not implemented. Use authorized media only.
+
+## Information card and watch history (0.8.0)
+
+On movie, series or episode lists, press yellow to open the scrollable information card. The description follows the plugin UI language (PL/EN), using the public TMDB add-on at `tmdb.elfhosted.com` with the selected IMDb identifier. If no localized description is returned, the English Cinemeta fallback is labeled. Available fields depend on the provider. The card displays text; posters remain on title lists. Arrow keys scroll, OK selects sources/episodes, EXIT closes the card and red changes watched status for a movie or episode. Yellow still opens audio selection during playback.
+
+The home menu contains **Continue watching** and **Watch history**. [OK] indicates watched and [>] indicates started. Each episode has its own progress, and red on the episode list selects the first unwatched episode. A title is automatically marked watched after reaching 90% of a known duration; unknown-duration media can be marked manually. Cancelling loading does not mark a title watched. History is local in `/etc/enigma2/stremiopl.watched.json`; existing bookmarks stay in `/etc/enigma2/stremiopl.resume.json`. Old bookmarks without titles may display an IMDb ID. History is not synchronized to a Stremio account or other receivers.
 
 ## Check playback
 
@@ -167,7 +173,7 @@ If earlier updates report success but still display the old version after restar
 opkg list-installed | grep '^enigma2-plugin-extensions-stremiopl '
 cd /usr/lib/enigma2/python/Plugins/Extensions/StremioPL &&
 find . -type f -name '*.pyc' -exec rm -f {} \; &&
-python3 -B -c 'import version; print(version.VERSION)'
+python3 -B -c 'import version; print(version.VERSION)'  # standard; use python2.7 for Legacy
 ```
 
 Starting with 0.4.10, future in-plugin updates verify the installed package and source version. Package-manager output is kept locally in `/tmp/stremiopl-update.log` (root-only). Review the log and redact any private feed URLs before sharing it.

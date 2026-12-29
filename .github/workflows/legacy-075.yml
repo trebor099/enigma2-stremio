@@ -1,0 +1,45 @@
+name: StremioPL 0.7.5 Python 2 and 3 test releases
+on:
+  push:
+    branches: ['release/legacy-0.7.5']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: sh tests/check075.sh
+      - name: Python 2.7 packaged Legacy tests
+        run: |
+          docker run --rm --network none -v "$PWD:/src:ro" -w /src -e PYTHONPATH=/src/unpack/legacy/usr/lib/enigma2/python/Plugins/Extensions python:2.7.18-buster sh -ec 'python -B tests/check_actions.py && python -B tests/check_descriptor.py && python -B tests/test_legacy070.py && python -B tests/test_legacy074.py && python -B tests/test_legacy075.py'
+  publish:
+    needs: verify
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          for tag in legacy-v0.7.5 v0.7.5; do
+            if [ "$tag" = legacy-v0.7.5 ]; then
+              base=release-assets/legacy
+              package=StremioPL_0.7.5_py2_all.ipk
+              title="StremioPL Legacy 0.7.5 – Python 2.7 (test)"
+            else
+              base=release-assets
+              package=StremioPL_0.7.5_all.ipk
+              title="StremioPL 0.7.5 – Python 3 (test)"
+            fi
+            gh release create "$tag" "$base/$package" "$base/SHA256SUMS" --target "$GITHUB_SHA" --prerelease --title "$title" --notes-file RELEASE-075.md
+            gh release download "$tag" -D "verify/$tag" -p "$package" -p SHA256SUMS
+            cmp "$base/SHA256SUMS" "verify/$tag/SHA256SUMS"
+            (cd "verify/$tag" && sha256sum -c SHA256SUMS)
+          done

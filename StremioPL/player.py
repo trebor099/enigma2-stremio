@@ -22,10 +22,13 @@ class Caption(Screen):
 
 class FilmPlayer(MoviePlayer):
     ENABLE_RESUME_SUPPORT=False
-    def __init__(self,session,ref,mid,mode=4097,resume_at=0):
+    def __init__(self,session,ref,mid,mode=4097,resume_at=0,title=""):
         self.bookmark=resume.Bookmark(mid,resume_at)
+        self.bookmark.title=title
         self.started_at=monotonic()
         self.mode_pl=mode
+        self.loading_stream = True
+        self.stream_ref = ref
         self.last_stats=tr('no data')
         self.ending=False
         self.manual=False
@@ -40,9 +43,12 @@ class FilmPlayer(MoviePlayer):
         self.skinName="MoviePlayer"
         self.clock=eTimer()
         self.clock.callback.append(self.update_caption)
-        # OpenPLi handles yellow on key release in InfobarAudioSelectionActions.
-        self["StremioText"]=ActionMap(["ColorActions","InfobarSubtitleSelectionActions"],
-            {"subtitleSelection":self.menu_subs,"red":self.diagnostics},-20)
+        # Receive EXIT even before the player's seek controls become active.
+        self["StremioText"]=ActionMap([str("ColorActions"),str("InfobarSubtitleSelectionActions"),
+                                       str("OkCancelActions"),str("MoviePlayerActions")],
+            {"subtitleSelection":self.menu_subs, "red":self.diagnostics,
+             "yellow":self.audioSelection, "cancel":self.leavePlayerOnExit,
+             "leavePlayerOnExit":self.leavePlayerOnExit, "leavePlayer":self.leavePlayer},-100)
         self.onClose.append(self.cleanup_subs)
 
         self.stats_timer=eTimer()
@@ -54,7 +60,8 @@ class FilmPlayer(MoviePlayer):
         self.preference_attempts=6
         self.audio_pending=True
         self.subtitle_pending=True
-        if not mid.startswith("local:"): self.preference_timer.start(500,True)
+        # Some live streams never report a position. Still apply preferences once.
+        if not mid.startswith("local:"): self.preference_timer.start(6000,True)
         self.onClose.append(self.preference_timer.stop)
 
 
@@ -102,6 +109,19 @@ class FilmPlayer(MoviePlayer):
 
     def sample(self):
         if self.ending or self.dead: return
+        if self.loading_stream:
+            # ServiceApp track enumeration may wait for gstplayer during startup.
+            try:
+                service = self.session.nav.getCurrentService()
+                seek = service and service.seek()
+                pos = seek and seek.getPlayPosition()
+            except Exception:
+                return
+            if not pos or pos[0] or not isinstance(pos[1], int) or pos[1] <= 0:
+                return
+            self.loading_stream = False
+            if not self.mid.startswith("local:") and self.preference_attempts == 6:
+                self.preference_timer.start(500, True)
         warning=self.bookmark.observe(self.session)
         if warning and self.execing: self.msg(warning)
         try:
@@ -124,6 +144,21 @@ class FilmPlayer(MoviePlayer):
     def finish_stream(self,reason):
         if self.dead or self.ending: return
         self.ending=True
+        if self.loading_stream and reason in ("EXIT", "STOP"):
+            # Never query an unready service on exit or overwrite a saved bookmark.
+            self.stats_timer.stop()
+            self.preference_timer.stop()
+            self.clock.stop()
+            nav = self.session.nav
+            try:
+                current = nav.getCurrentlyPlayingServiceReference()
+                if current is not None and current.toString() == self.stream_ref.toString():
+                    nav.stopService()
+            except Exception:
+                # The base player's onClose restores the previous service.
+                pass
+            self.close(tr('Loading cancelled.'))
+            return
         self.bookmark.observe(self.session,closing=True)
         self.bookmark.commit(reason)
         if self.bookmark.last_error: reason=tr('Could not save playback position')

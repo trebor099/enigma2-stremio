@@ -1,16 +1,21 @@
-# Stremio PL 0.6.6 • instalacja i obsługa
+# Stremio PL 0.8.0 — instalacja i obsługa
 
 [English](INSTALL.md) | **Polski**
 
-[Strona projektu](README.pl.md) · [Wydanie v0.6.6](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.6.6)
+[Strona projektu](README.pl.md) · [Wszystkie wydania](https://github.com/trebor099/enigma2-stremio/releases)
+
+| Wariant | Środowisko | Najnowsze wydanie testowe | Kod źródłowy |
+|---|---|---|---|
+| Standardowy | Python 3.8+ | [0.8.0](https://github.com/trebor099/enigma2-stremio/releases/tag/v0.8.0) | [StremioPL/](StremioPL/) |
+| Legacy | Python 2.7.9+ (zalecany 2.7.18) | [0.8.0](https://github.com/trebor099/enigma2-stremio/releases/tag/legacy-v0.8.0) | [legacy/StremioPL/](legacy/StremioPL/) |
 
 ## 1. Przygotowanie dekodera
 
-Potrzebujesz OpenPLi 10 z Pythonem 3, dostępu SSH i adresu IP dekodera. Adres sprawdzisz w ustawieniach sieci Enigma2. Przed zmianami wykonaj kopię ustawień dekodera. Jeśli aktualizujesz wtyczkę, zamknij ją. Konfiguracja w katalogu `/etc/enigma2` pozostanie na miejscu.
+Potrzebujesz dekodera Enigma2 z opkg, zgodnym Pythonem i działającym HTTPS. Python 3.8+ (np. OpenPLi 10) to wersja standardowa. Python 2.7.9+ (np. OpenATV 6.4) to [Legacy](LEGACY.pl.md). Obie wersje 0.8.0 są testowe; automatyczne testy zakończyły się poprawnie, testy na fizycznych odbiornikach pozostają do wykonania. Przed zmianami wykonaj kopię ustawień dekodera; przed aktualizacją zamknij wtyczkę. Konfiguracja w /etc/enigma2 pozostanie na miejscu.
 
 ### Wymagane pakiety
 
-Pakiet IPK w wersji 0.6.6 deklaruje poniższe dokładne nazwy zależności w polu Depends.
+Pakiet IPK 0.8.0 dla Pythona 3 deklaruje następujące wymagane zależności:
 
 | Pakiet (opkg) | Zastosowanie |
 |---|---|
@@ -23,6 +28,8 @@ Pakiet IPK w wersji 0.6.6 deklaruje poniższe dokładne nazwy zależności w pol
 | `python3-crypt` | Obliczanie skrótów i weryfikacja sum kontrolnych |
 | `python3-compression` | Obsługa skompresowanych odpowiedzi i napisów |
 | `ca-certificates` | Weryfikacja certyfikatów TLS |
+
+**Pakiety wymagane dla Legacy (Python 2.7):** `enigma2`, `python-core`, `python-json`, `python-twisted-core`, `python-netclient`, `python-crypt`, `python-compression`, `ca-certificates`. Legacy nie wymaga pakietów Pythona 3 ani serwera WWW. W standardowym wariancie dodatkowo zalecany jest `python3-twisted-web` do integracji OpenWebif.
 
 Podczas instalacji opkg sprawdza pakiety i pobiera brakujące zależności z feedów skonfigurowanych w systemie dekodera. Może również pobrać zależności pośrednie. Jeśli nie można zainstalować wymaganego pakietu, instalacja wtyczki może się nie powieść. Wtyczka nie dodaje zewnętrznych feedów.
 
@@ -44,7 +51,7 @@ Na dekoderze w sesji SSH wykonaj polecenie.
 opkg list-installed | grep -E '^(enigma2|python3-core|python3-json|python3-twisted-core|python3-netclient|python3-netserver|python3-crypt|python3-compression|ca-certificates|enigma2-plugin-systemplugins-serviceapp|gstplayer|exteplayer3) '
 ```
 
-Brak danego pakietu na liście oznacza, że nie został wykazany jako zainstalowany. Do instalacji przez SSH potrzebne są również polecenia wget, mktemp i sha256sum. Jeśli pobieranie po HTTPS nie działa z powodu braku certyfikatów CA, zainstaluj ca-certificates z feedów systemu przed pobraniem IPK.
+Dla Legacy użyj zamiast tego `opkg list-installed | grep -E '^(enigma2|python-core|python-json|python-twisted-core|python-netclient|python-crypt|python-compression|ca-certificates|enigma2-plugin-systemplugins-serviceapp|gstplayer|exteplayer3) '`. Brak danego pakietu na liście oznacza, że nie został wykazany jako zainstalowany. Do instalacji przez SSH potrzebne są również polecenia wget, mktemp i sha256sum. Jeśli pobieranie po HTTPS nie działa z powodu braku certyfikatów CA, zainstaluj ca-certificates z feedów systemu przed pobraniem IPK.
 
 ## 2. Instalacja lub aktualizacja bezpośrednio z GitHuba przez SSH
 
@@ -54,28 +61,17 @@ Na komputerze połącz się z dekoderem, zastępując ADRES_IP jego rzeczywistym
 ssh root@ADRES_IP
 ```
 
-Wklej poniższy blok w sesji SSH dekodera. Polecenia pobiorą pakiet i sumę kontrolną przez HTTPS, sprawdzą integralność pliku i zainstalują go przez opkg.
+Uruchom automatyczny instalator na dekoderze jako root:
 
 ```sh
-(
-  version=0.6.6
-  base="https://github.com/trebor099/enigma2-stremio/releases/download/v$version"
-  package="StremioPL_${version}_all.ipk"
-  dir=$(mktemp -d /tmp/stremiopl.XXXXXX) || exit 1
-  trap 'rm -rf "$dir"' EXIT
-  cd "$dir" || exit 1
-  wget -O "$package" "$base/$package" &&
-  wget -O SHA256SUMS "$base/SHA256SUMS" &&
-  sha256sum -c SHA256SUMS &&
-  opkg update &&
-  opkg install "./$package" &&
-  opkg list-installed | grep '^enigma2-plugin-extensions-stremiopl '
-)
+cd /tmp &&
+wget -O stremiopl-install.sh https://raw.githubusercontent.com/trebor099/enigma2-stremio/v0.8.0/install.sh &&
+sh /tmp/stremiopl-install.sh
 ```
 
-Ten sam zestaw poleceń służy do pierwszej instalacji i aktualizacji starszej wersji. W przypadku kolejnego wydania zmień wartość version na numer z [Releases](https://github.com/trebor099/enigma2-stremio/releases). Nie trzeba odinstalowywać poprzedniej wersji. Ustawienia, token i zapisane pozycje odtwarzania pozostają w /etc/enigma2.
+Instalator rozpoznaje Pythona używanego przez Enigmę2 i wybiera właściwy pakiet. Przy niejednoznacznym środowisku zatrzymuje się zamiast zgadywać. Pobiera wydanie i sumę kontrolną, weryfikuje SHA-256, a opkg doinstalowuje brakujące wymagane pakiety. Jeśli odświeżenie któregoś feedu się nie powiedzie, próbuje użyć dostępnych indeksów. Błąd instalacji lub weryfikacji zatrzymuje procedurę. Instalator nie podmienia Pythona systemowego i nie zmienia feedów. Oba warianty mają tę samą nazwę pakietu opkg; nie instaluj obu. Wymagane polecenia: opkg, wget, sha256sum, mktemp, awk.
 
-Jeżeli weryfikacja sumy kontrolnej się nie powiedzie, instalacja się nie rozpocznie. Jeśli brakuje sha256sum, doinstaluj odpowiednie narzędzie z feedu swojego systemu.
+Przy ręcznym pobieraniu wybierz właściwe wydanie z tabeli: `StremioPL_0.8.0_all.ipk` (Python 3) lub `StremioPL_0.8.0_py2_all.ipk` (Legacy) wraz z jego plikiem SHA256SUMS. Przed opkg install zweryfikuj sumę kontrolną. Nie używaj force-depends ani nie wyłączaj weryfikacji TLS. Poprzednia stabilna wersja 0.6.6 jest nadal dostępna w [Releases](https://github.com/trebor099/enigma2-stremio/releases).
 
 ### Ręczne doinstalowanie opcjonalnych odtwarzaczy
 
@@ -98,7 +94,7 @@ Po instalacji i po zakończeniu nagrań wybierz w menu zasilania **Restart inter
 
 ### Aktualizacja pilotem z poziomu wtyczki
 
-Od wersji 0.4.7 wybierz **Ustawienia → Sprawdź aktualizacje**. Od wersji 0.4.10 numer wersji jest widoczny w prawym górnym rogu ekranów wtyczki. Pozycja Sprawdź aktualizacje nie zawiera numeru wersji. Po jej wybraniu wtyczka sprawdzi wydania GitHuba i wyświetli aktualną oraz dostępną wersję lub informację o braku aktualizacji. Po udanej instalacji nagłówek pokaże nową wersję i informację o wymaganym restarcie. Wersje testowe są wyraźnie oznaczone. Przed instalacją weryfikowana jest suma SHA-256. Od wersji 0.4.9 mechanizm aktualizacji próbuje również odświeżyć listy pakietów. Podczas instalacji nie odłączaj zasilania. Po instalacji pojawi się pytanie o restart Enigma2. Domyślna odpowiedź to Nie. Wybierz Tak, aby skorzystać z natywnego restartu interfejsu, lub odłóż restart do zakończenia nagrań. Pytanie można ponownie wyświetlić wybierając Sprawdź aktualizacje. Ustawienia i token pozostają zapisane.
+W Python 3 0.7.5 lub Legacy 0.7.6+ (w tym 0.7.7) wybierz **Ustawienia → Sprawdź aktualizacje**. Od wersji 0.4.10 numer wersji jest widoczny w prawym górnym rogu ekranów wtyczki. Pozycja Sprawdź aktualizacje nie zawiera numeru wersji. Po jej wybraniu wtyczka sprawdzi wydania GitHuba i wyświetli aktualną oraz dostępną wersję lub informację o braku aktualizacji. Po udanej instalacji nagłówek pokaże nową wersję i informację o wymaganym restarcie. Każdy wariant sprawdza własny kanał wydań (`v...` dla Pythona 3, `legacy-v...` dla Pythona 2.7). Wersje testowe są wyraźnie oznaczone. Przed instalacją weryfikowana jest suma SHA-256. Od wersji 0.4.9 mechanizm aktualizacji próbuje również odświeżyć listy pakietów. Podczas instalacji nie odłączaj zasilania. Po instalacji pojawi się pytanie o restart Enigma2. Domyślna odpowiedź to Nie. Wybierz Tak, aby skorzystać z natywnego restartu interfejsu, lub odłóż restart do zakończenia nagrań. Pytanie można ponownie wyświetlić wybierając Sprawdź aktualizacje. Ustawienia i token pozostają zapisane.
 
 ### Po aktualizacji nadal widać starą wersję
 
@@ -108,7 +104,7 @@ W starszych wydaniach pamięć podręczna Pythona mogła zachować stary numer w
 opkg list-installed | grep '^enigma2-plugin-extensions-stremiopl '
 cd /usr/lib/enigma2/python/Plugins/Extensions/StremioPL &&
 find . -type f -name '*.pyc' -exec rm -f {} \; &&
-python3 -B -c 'import version; print(version.VERSION)'
+python3 -B -c 'import version; print(version.VERSION)'  # standard; dla Legacy użyj python2.7
 ```
 
 Po wyczyszczeniu pamięci podręcznej zrestartuj interfejs Enigma2. Od wersji 0.4.10 mechanizm aktualizacji sprawdza zainstalowaną wersję i zapisuje lokalnie wynik opkg w `/tmp/stremiopl-update.log` (dostęp dla roota). Przed udostępnieniem logu usuń prywatne adresy feedów.
@@ -158,7 +154,9 @@ https://raw.githubusercontent.com/trebor099/enigma2-stremio/main/tests/manifest/
 
 W przypadku dostawcy wymagającego konta, np. AllDebrid, skonfiguruj zaufany i zgodny dodatek Stremio przy użyciu własnego konta, a następnie skopiuj gotowy adres manifestu do StremioPL. Osobny klient API AllDebrid nie jest potrzebny, jeśli dodatek zwraca bezpośrednie źródła HTTPS. Nie publikuj adresów manifestów zawierających klucze API. Pomyślny test manifestu nie potwierdza jeszcze działania odtwarzania ani zgodności mechanizmu rozwiązywania adresów z konkretnym dostawcą. Korzystaj wyłącznie z zaufanych dodatków.
 
-## Konfiguracja WWW (0.6.6)
+## Konfiguracja WWW (tylko Python 3)
+
+Legacy nie zawiera panelu OpenWebif ani niezależnego panelu WWW. Do konfiguracji i aktualizacji Legacy użyj menu TV lub SSH.
 
 Opcjonalny panel WWW PL/EN korzysta ze wspólnych ustawień wtyczki. Po zalogowaniu sekcja Aktualna konfiguracja pokazuje zapisany język interfejsu, preferencje napisów i audio, odtwarzacz, stan aktywacji RD i tokena oraz liczbę dodatków. Lista dodatków pokazuje zapisane manifesty, stan włączenia i obsługiwane typy materiałów; prywatne ścieżki konfiguracji i tokeny pozostają ukryte. Przyciski testowania sprawdzają rzeczywiste połączenie. Wybierz OpenWebif HTTPS (patrz niżej) lub niezależny tryb awaryjny przez SSH. Niezależny serwer nasłuchuje tylko na interfejsie lokalnym i nie startuje automatycznie. Tymczasowe sesje z kodem i SSH wygasają po 15 minutach i zatrzymują się po zamknięciu wtyczki. Dostęp przez uwierzytelniony OpenWebif HTTPS korzysta z jego sesji serwerowej i nie wymaga otwartej wtyczki na TV.
 
@@ -170,7 +168,7 @@ ssh -N -L 127.0.0.1:8765:127.0.0.1:8765 root@ADRES_IP
 ```
 
 3. Na tym samym komputerze otwórz w przeglądarce `http://127.0.0.1:8765/`. Zaloguj się jako `stremio`, używając kodu wyświetlonego na dekoderze.
-4. Zapisz język interfejsu, preferencje napisów i audio oraz tryb odtwarzacza. Zarządzaj zaufanymi manifestami, zmień token RD albo włącz, wyłącz i przetestuj RD. Zapisane dane dostępu nie są wyświetlane. Panel sprawdza aktualizacje; instalacja i restart GUI pozostają w menu wtyczki na TV. Otwórz ponownie wtyczkę, aby odświeżyć ustawienia.
+4. Zapisz język interfejsu, preferencje napisów i audio oraz tryb odtwarzacza. Zarządzaj zaufanymi manifestami, zmień token RD albo włącz, wyłącz i przetestuj RD. Zapisane dane dostępu nie są wyświetlane. Aktualizację i restart GUI z uwierzytelnionego panelu opisano poniżej. Otwórz ponownie wtyczkę, aby odświeżyć ustawienia.
 5. Zamknij wtyczkę lub ponownie wybierz Konfiguracja WWW i zatrzymaj serwer. Zamknij terminal SSH.
 
 Tunel SSH szyfruje połączenie. Nie wystawiaj portu 8765 do LAN lub Internetu, nie ustawiaj przekierowania na routerze i nie wyłączaj uwierzytelniania. Na telefonie potrzebny jest zaufany klient SSH obsługujący lokalne przekierowanie portów. Jeśli panel się nie uruchamia, sprawdź pakiet `python3-netserver`, dostępność portu 8765 i obsługę przekierowań przez SSH.
@@ -181,7 +179,7 @@ Od wersji 0.6.3 w zalogowanym panelu WWW dostępna jest sekcja **Aktualizacje**.
 
 Po zweryfikowanej instalacji panel pokazuje zainstalowaną wersję i opcję **Zrestartuj Enigmę2**. Potwierdź restart samego GUI, a nie całego dekodera. Natywny mechanizm restartu chroni nagrania i inne zadania dekodera; zależnie od obrazu systemu może wyświetlić ostrzeżenie na TV. Jeśli restart jest wstrzymany, spróbuj później. Restart kończy sesję WWW; połącz się ponownie z OpenWebif HTTPS i w razie potrzeby zaloguj się. Przy dostępie z kodem uruchom ponownie Konfigurację WWW na dekoderze. Jeśli instalacja się nie powiedzie, panel wyświetli błąd i nie zaproponuje restartu.
 
-Aktualizację z 0.6.2 do 0.6.3 wykonaj najpierw pilotem lub przez SSH, ponieważ starszy panel WWW jedynie sprawdza dostępność wersji. Wersja 0.6.4 jest wydaniem przeznaczonym do testu aktualizacji z 0.6.3 przez panel WWW.
+Jeśli panel starszego wydania nie instaluje aktualizacji, użyj najpierw pilota lub instalatora SSH.
 
 ### OpenWebif
 
@@ -189,7 +187,13 @@ OpenWebif ma [mechanizm rejestracji zewnętrznych zasobów WWW](https://github.c
 
 ### Torrentio bez konta premium
 
-W **Ustawienia → Dodatki Stremio → Dodaj Torrentio bez konta** (także w panelu WWW) potwierdź komunikat zaufania. Opcja dodaje publiczny manifest bez przekazywania klucza RD. Odtwarzane są wyłącznie zgodne bezpośrednie źródła HTTPS. Jeżeli dodatek zwróci źródła wyłącznie torrentowe (`infoHash`), wymagany jest osobny silnik strumieniowania. Wersja 0.6.6 nie instaluje ani nie zawiera silnika torrentów; odtwarzanie takich źródeł bez konta premium nie zostało wdrożone. Korzystaj z materiałów, do których masz uprawnienia.
+W **Ustawienia → Dodatki Stremio → Dodaj Torrentio bez konta** (także w panelu WWW) potwierdź komunikat zaufania. Opcja dodaje publiczny manifest bez przekazywania klucza RD. Odtwarzane są wyłącznie zgodne bezpośrednie źródła HTTPS. Jeżeli dodatek zwróci źródła wyłącznie torrentowe (`infoHash`), wymagany jest osobny silnik strumieniowania. Wersja 0.8.0 nie instaluje ani nie zawiera silnika torrentów; odtwarzanie takich źródeł bez konta premium nie zostało wdrożone. Korzystaj z materiałów, do których masz uprawnienia.
+
+## Informacje o filmie i historia oglądania (0.8.0)
+
+Żółtym przyciskiem na liście filmów, seriali lub odcinków otwórz przewijaną kartę informacji. Opis jest pobierany według języka wtyczki (PL/EN) z publicznego dodatku TMDB `tmdb.elfhosted.com` na podstawie identyfikatora IMDb. Jeśli brakuje opisu w wybranym języku, zapasowy angielski opis z Cinemeta ma oznaczone źródło. Dostępność poszczególnych danych zależy od dostawcy. Karta jest tekstowa, a plakaty pozostają na listach tytułów. Strzałki przewijają treść, OK wybiera źródło lub odcinki, EXIT zamyka kartę, a czerwony zmienia status obejrzenia filmu lub odcinka. Podczas odtwarzania żółty nadal wybiera audio.
+
+W menu głównym wybierz **Kontynuuj oglądanie** lub **Historia oglądania**. [OK] oznacza obejrzany, [>] rozpoczęty. Każdy odcinek ma osobny postęp; czerwony na liście odcinków wskazuje pierwszy nieobejrzany. Po osiągnięciu 90% znanej długości materiał jest oznaczany jako obejrzany. Jeśli odtwarzacz nie podaje długości, można oznaczyć ręcznie. Przerwanie ładowania nie oznacza materiału jako obejrzanego. Historia jest lokalna w `/etc/enigma2/stremiopl.watched.json`, a dotychczasowe pozycje w `/etc/enigma2/stremiopl.resume.json`. Starsze zakładki bez nazwy mogą wyświetlać identyfikator IMDb. Historia nie jest synchronizowana z kontem Stremio ani innymi dekoderami.
 
 ## 4. Obsługa pilotem
 
@@ -199,8 +203,8 @@ W **Ustawienia → Dodatki Stremio → Dodaj Torrentio bez konta** (także w pan
 | EXIT | Wróć lub zakończ oczekiwanie | Wyjdź i zapisz pozycję |
 | Zielony | Wyszukaj film albo serial | Zależnie od konfiguracji OpenPLi |
 | Niebieski | Przełącz 4097 → 5001 → 5002 | Zmień tryb po powrocie na listę |
-| Czerwony | Na liście źródeł RD lub plików sprawdź ostatni link po próbie | Parametry obrazu, liczba ścieżek audio i czas |
-| Żółty | Wskazówka dotycząca audio | Natywny wybór audio w OpenPLi |
+| Czerwony | Pierwszy nieobejrzany odcinek / zmiana statusu na karcie informacji / diagnostyka źródeł | Parametry obrazu, liczba ścieżek audio i czas |
+| Żółty | Karta informacji na liście tytułów | Wybór ścieżki audio |
 | SUBTITLE | — | Menu napisów |
 
 **Audio.** Jeżeli obraz jest widoczny, a dźwięku brak, przed uruchomieniem pliku przełącz tryb niebieskim przyciskiem na 5001 (GstPlayer). Na testowym SF8008 pomogło to przy odtwarzaniu MKV. Tryb 5002 wymaga ExtePlayer3. Wersja 0.4.7 pokazuje wszystkie tryby niezależnie od zainstalowanych pakietów i zaczyna od 4097. Lektor musi być dostępny w ścieżce audio materiału.
