@@ -11,7 +11,7 @@ class Label(Widget):
     def __init__(self,text):
         Widget.__init__(self)
         self.setText(text)
-stub("Components.ScrollLabel",ScrollLabel=Label)
+stub(str("Components.ScrollLabel"),ScrollLabel=Label)
 from StremioPL.infocard import InfoCard
 class Dialog(object):
     def openWithCallback(self,cb,cls,*args):
